@@ -118,12 +118,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenTrialModal }) 
                 </button>
               </li>
               <li>
-                <button
-                  onClick={onOpenTrialModal}
+                <a
+                  href="/free-iptv-trial-uk"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    onNavigate('free-trial');
+                  }}
                   className="text-emerald-400 hover:text-emerald-300 font-semibold transition-colors"
                 >
-                  {t.nav.freeTrial}
-                </button>
+                  Free IPTV Trial UK
+                </a>
               </li>
             </ul>
           </div>

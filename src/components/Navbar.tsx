@@ -5,7 +5,17 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { LANGUAGES, LanguageCode } from '../i18n/translations';
 import { buildWhatsAppLink } from '../utils/whatsapp';
 
-export type NavView = 'home' | 'pricing' | 'channels' | 'devices' | 'guide' | 'blog' | 'faq' | 'contact' | 'admin';
+export type NavView =
+  | 'home'
+  | 'pricing'
+  | 'channels'
+  | 'devices'
+  | 'guide'
+  | 'blog'
+  | 'free-trial'
+  | 'faq'
+  | 'contact'
+  | 'admin';
 
 interface NavbarProps {
   currentView: NavView;
@@ -200,23 +210,37 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Send className="w-3.5 h-3.5 text-blue-400" />
             <span>{t.nav.joinTelegram}</span>
           </a>
-          <button
-            onClick={onOpenTrialModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 rounded-lg shadow-md shadow-emerald-900/30 transition-all hover:shadow-lg active:scale-95 whitespace-nowrap"
+          <a
+            href="/free-iptv-trial-uk"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              handleNavClick('free-trial');
+            }}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white rounded-lg shadow-md shadow-emerald-900/30 transition-all hover:shadow-lg active:scale-95 whitespace-nowrap ${
+              currentView === 'free-trial'
+                ? 'bg-emerald-500 ring-2 ring-emerald-300/60'
+                : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500'
+            }`}
           >
             <MessageCircle className="w-4 h-4" />
             <span>{t.nav.freeTrial}</span>
-          </button>
+          </a>
         </div>
 
         {/* Mobile menu hamburger button */}
         <div className="flex items-center gap-2 lg:hidden">
-          <button
-            onClick={onOpenTrialModal}
+          <a
+            href="/free-iptv-trial-uk"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              handleNavClick('free-trial');
+            }}
             className="sm:hidden px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg whitespace-nowrap"
           >
             {t.nav.trialShort}
-          </button>
+          </a>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 text-slate-400 hover:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -321,16 +345,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           <div className="pt-3 border-t border-slate-800 flex flex-col gap-2">
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenTrialModal();
+            <a
+              href="/free-iptv-trial-uk"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                handleNavClick('free-trial');
               }}
               className="w-full py-3 text-center text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-4 h-4" />
               <span>{t.nav.mobileFreeTrial}</span>
-            </button>
+            </a>
             <a
               href={CONTACT_INFO.telegramUrl}
               target="_blank"

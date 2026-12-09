@@ -30,6 +30,8 @@ function viewToSeoPath(view: NavView, activeBlogSlug: string | null): string {
       return '/iptv-guide';
     case 'blog':
       return activeBlogSlug ? `/blog/${encodeURIComponent(activeBlogSlug)}` : '/blog';
+    case 'free-trial':
+      return '/free-iptv-trial-uk';
     case 'faq':
       return '/faq';
     case 'contact':

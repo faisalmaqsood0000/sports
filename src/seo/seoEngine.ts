@@ -1,5 +1,6 @@
 import { FAQS } from '../data/faqs';
 import { CONTACT_INFO, PLANS } from '../data/pricing';
+import { FREE_TRIAL_UK_FAQS } from '../data/trialFaqs';
 import { BlogPost } from '../types/blog';
 
 export type SeoPageKey =
@@ -10,6 +11,7 @@ export type SeoPageKey =
   | 'guide'
   | 'blog'
   | 'blog-post'
+  | 'free-trial'
   | 'faq'
   | 'contact'
   | 'admin';
@@ -320,6 +322,10 @@ export function resolvePathToSeoKey(pathname: string): {
       return { pageKey: 'guide', blogSlug: null };
     case '/blog':
       return { pageKey: 'blog', blogSlug: null };
+    case '/free-iptv-trial-uk':
+    case '/free-trial':
+    case '/trial':
+      return { pageKey: 'free-trial', blogSlug: null };
     case '/faq':
       return { pageKey: 'faq', blogSlug: null };
     case '/contact':
@@ -791,6 +797,118 @@ export function resolveSeoMetadata(params: {
     };
   }
 
+  // Free IPTV Trial UK (/free-iptv-trial-uk)
+  if (pageKey === 'free-trial') {
+    const canonicalUrl = `${origin}/free-iptv-trial-uk`;
+    const title = 'Free IPTV Trial UK – 6-Hour 4K Sports & TV Test Pass';
+    const description =
+      'Start a free 6-hour IPTV trial in the UK with no credit card. Test 20,000+ live UK channels, 4K Premier League, Sky Sports & VOD on Firestick and Smart TV.';
+    const keywords = dedupeKeywords([
+      'free IPTV trial UK',
+      'IPTV free trial UK 2026',
+      '6 hour IPTV trial UK',
+      'free UK IPTV test line',
+      'Firestick IPTV free trial UK',
+      '4K Premier League IPTV trial',
+      'Sky Sports IPTV trial',
+      'no credit card IPTV trial',
+      'best IPTV trial UK',
+      'M3U free trial UK',
+      'Xtream Codes test UK',
+      'British Sports IPTV free trial',
+    ]);
+
+    return {
+      pageKey: 'free-trial',
+      title,
+      description,
+      keywords,
+      robots: indexRobots,
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogImage: defaultHeroImage,
+      ogImageAlt: 'Free IPTV Trial UK – 6-Hour 4K Sports & Live UK TV Test Pass',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          organizationNode,
+          websiteNode,
+          {
+            '@type': 'WebPage',
+            '@id': canonicalUrl,
+            url: canonicalUrl,
+            name: title,
+            description,
+            isPartOf: { '@id': `${origin}/#website` },
+            primaryImageOfPage: {
+              '@type': 'ImageObject',
+              url: defaultHeroImage,
+            },
+            breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+            inLanguage: htmlLang,
+          },
+          buildBreadcrumbNode(origin, canonicalUrl, [
+            { name: 'Home', path: '/' },
+            { name: 'Free IPTV Trial UK', path: '/free-iptv-trial-uk' },
+          ]),
+          {
+            '@type': 'Service',
+            '@id': `${canonicalUrl}#service`,
+            name: 'Free 6-Hour UK IPTV Trial Pass',
+            serviceType: '4K Live Sports & UK IPTV Free Trial',
+            description,
+            provider: { '@id': `${origin}/#organization` },
+            areaServed: {
+              '@type': 'Country',
+              name: 'United Kingdom',
+            },
+            offers: {
+              '@type': 'Offer',
+              name: 'Free 6-Hour UK IPTV Trial (No Credit Card)',
+              price: '0.00',
+              priceCurrency: 'GBP',
+              availability: 'https://schema.org/InStock',
+              url: canonicalUrl,
+              description:
+                'Full 6-hour UK IPTV trial with 20,000+ live channels, 4K Premier League & Sky Sports, 100,000+ VOD, and instant WhatsApp activation.',
+            },
+          },
+          {
+            '@type': 'HowTo',
+            '@id': `${canonicalUrl}#howto`,
+            name: 'How to Start Your Free IPTV Trial UK in Under 3 Minutes',
+            description:
+              'Activate a 6-hour free UK IPTV test line on Firestick, Samsung/LG Smart TV, Android TV, or Apple TV with zero credit card.',
+            image: devicesImage,
+            totalTime: 'PT3M',
+            step: [
+              {
+                '@type': 'HowToStep',
+                position: 1,
+                name: 'Request Your Free 6-Hour UK Trial Pass',
+                text: 'Choose your streaming device and IPTV player app, then tap WhatsApp or Telegram to request your free test pass with no card required.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 2,
+                name: 'Receive Instant Xtream Codes & M3U Credentials',
+                text: 'Receive your Server URL, Username, Password, and M3U + EPG link within 2 to 3 minutes from British Sports IPTV support.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 3,
+                name: 'Watch Live 4K UK Sports & Movies Free for 6 Hours',
+                text: 'Sign in on TiviMate, IPTV Smarters Pro, or IBO Player and test live Premier League 4K, UK channels, and VOD for 6 full hours.',
+              },
+            ],
+          },
+          buildFaqNode(canonicalUrl, FREE_TRIAL_UK_FAQS),
+        ],
+      },
+    };
+  }
+
   // FAQ (/faq)
   if (pageKey === 'faq') {
     const canonicalUrl = `${origin}/faq`;
@@ -984,6 +1102,7 @@ export function generateSitemapXml(originInput: string | null | undefined, posts
 
   const staticRoutes: Array<{ path: string; lastmod: string; changefreq: string; priority: string }> = [
     { path: '/', lastmod: latestBlogDate, changefreq: 'daily', priority: '1.0' },
+    { path: '/free-iptv-trial-uk', lastmod: today, changefreq: 'weekly', priority: '0.95' },
     { path: '/pricing', lastmod: today, changefreq: 'weekly', priority: '0.9' },
     { path: '/channel-list', lastmod: today, changefreq: 'weekly', priority: '0.9' },
     { path: '/devices', lastmod: today, changefreq: 'monthly', priority: '0.8' },

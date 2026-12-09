@@ -10,6 +10,7 @@ import { ChannelListView } from './views/ChannelListView';
 import { DevicesView } from './views/DevicesView';
 import { GuideView } from './views/GuideView';
 import { BlogView } from './views/BlogView';
+import { FreeTrialView } from './views/FreeTrialView';
 import { AdminView } from './views/AdminView';
 import { ContactView } from './views/ContactView';
 import { CurrencyCode, Plan, CONTACT_INFO } from './data/pricing';
@@ -49,6 +50,10 @@ const pathToView = (pathname: string): NavView => {
     case '/iptv-guide':
     case '/guide':
       return 'guide';
+    case '/free-iptv-trial-uk':
+    case '/free-trial':
+    case '/trial':
+      return 'free-trial';
     case '/faq':
       return 'faq';
     case '/contact':
@@ -72,6 +77,8 @@ const viewToPath = (view: NavView): string => {
       return '/iptv-guide';
     case 'blog':
       return '/blog';
+    case 'free-trial':
+      return '/free-iptv-trial-uk';
     case 'faq':
       return '/faq';
     case 'contact':
@@ -91,6 +98,7 @@ const VIEW_LABELS: Record<NavView, string> = {
   devices: 'Devices & Apps Page',
   guide: 'Setup Guide Page',
   blog: 'British Sports Blog',
+  'free-trial': 'Free IPTV Trial UK Page',
   faq: 'FAQ Section',
   contact: 'Contact Support Page',
   admin: 'Admin Panel',
@@ -272,6 +280,10 @@ function AppContent() {
                   onSelectSlug={handleSelectBlogSlug}
                   onPostsLoaded={setBlogPosts}
                 />
+              )}
+
+              {currentView === 'free-trial' && (
+                <FreeTrialView onNavigate={handleNavigate} />
               )}
 
               {currentView === 'admin' && (
