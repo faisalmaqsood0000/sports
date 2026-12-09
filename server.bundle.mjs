@@ -1424,11 +1424,15 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    const entryDir = process.argv[1] ? path3.dirname(path3.resolve(process.argv[1])) : null;
     const candidateDistDirs = Array.from(
       /* @__PURE__ */ new Set([
         path3.resolve(__dirname, "dist"),
-        ...process.argv[1] ? [path3.resolve(path3.dirname(path3.resolve(process.argv[1])), "dist")] : [],
-        path3.resolve(process.cwd(), "dist")
+        ...entryDir ? [path3.resolve(entryDir, "dist")] : [],
+        path3.resolve(process.cwd(), "dist"),
+        path3.resolve(__dirname, "frontend-dist"),
+        ...entryDir ? [path3.resolve(entryDir, "frontend-dist")] : [],
+        path3.resolve(process.cwd(), "frontend-dist")
       ])
     );
     const distDir = candidateDistDirs.find((dir) => fs3.existsSync(path3.join(dir, "index.html"))) || candidateDistDirs[0];

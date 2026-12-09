@@ -270,11 +270,15 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    const entryDir = process.argv[1] ? path.dirname(path.resolve(process.argv[1])) : null;
     const candidateDistDirs = Array.from(
       new Set([
         path.resolve(__dirname, 'dist'),
-        ...(process.argv[1] ? [path.resolve(path.dirname(path.resolve(process.argv[1])), 'dist')] : []),
+        ...(entryDir ? [path.resolve(entryDir, 'dist')] : []),
         path.resolve(process.cwd(), 'dist'),
+        path.resolve(__dirname, 'frontend-dist'),
+        ...(entryDir ? [path.resolve(entryDir, 'frontend-dist')] : []),
+        path.resolve(process.cwd(), 'frontend-dist'),
       ])
     );
     const distDir =

@@ -8,14 +8,13 @@
   },
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --target=node24 --packages=external --outfile=server.bundle.mjs",
+    "build": "vite build && node scripts/sync-frontend-dist.mjs && esbuild server.ts --bundle --platform=node --format=esm --target=node24 --packages=external --outfile=server.bundle.mjs",
     "start": "node server.js",
-    "start:build": "npm run build && npm start",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "sync:global": "node scripts/fetch-global-catalog.mjs",
-    "clean": "rm -rf dist server.bundle.mjs"
+    "clean": "rm -rf dist frontend-dist server.bundle.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
