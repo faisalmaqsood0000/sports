@@ -270,10 +270,25 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const cwdDist = path.resolve(process.cwd(), 'dist');
-    const localDist = path.resolve(__dirname, 'dist');
-    const distDir = fs.existsSync(path.join(cwdDist, 'index.html')) ? cwdDist : localDist;
+    const candidateDistDirs = Array.from(
+      new Set([
+        path.resolve(__dirname, 'dist'),
+        ...(process.argv[1] ? [path.resolve(path.dirname(path.resolve(process.argv[1])), 'dist')] : []),
+        path.resolve(process.cwd(), 'dist'),
+      ])
+    );
+    const distDir =
+      candidateDistDirs.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) ||
+      candidateDistDirs[0];
     const indexHtmlPath = path.join(distDir, 'index.html');
+
+    if (fs.existsSync(indexHtmlPath)) {
+      console.log(`Serving compiled frontend from ${distDir}`);
+    } else {
+      console.error(
+        `Compiled frontend (dist/index.html) not found. Checked: ${candidateDistDirs.join(', ')}. Run "npm run build".`
+      );
+    }
 
     // Serve compiled assets and public static files from dist/
     app.use(

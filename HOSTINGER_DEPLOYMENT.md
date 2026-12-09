@@ -6,7 +6,7 @@ This project uses a unified **React + TypeScript + Vite** frontend served by an 
 
 ## 1. Recommended Hostinger Dashboard Settings (Prebuilt Deployment)
 
-Upload `hostinger-prebuilt.zip` directly (extracted at the project root `./`) and configure your Hostinger Node.js Web App as follows:
+Upload `hostinger-prebuilt.zip` directly (extracted at the project root `./`) or deploy directly from Git (both `dist/` and `server.bundle.mjs` are tracked and NOT excluded by `.gitignore`) and configure your Hostinger Node.js Web App as follows:
 
 | Setting | Value |
 |---|---|
@@ -16,23 +16,28 @@ Upload `hostinger-prebuilt.zip` directly (extracted at the project root `./`) an
 | **Package manager** | `npm` |
 | **Entry file** | `server.js` |
 | **Start command** | `npm start` |
-| **Build command** | Leave blank for prebuilt deployment |
-| **Output directory** | Leave blank for prebuilt deployment |
+| **Build command** | Leave blank for prebuilt deployment (or `npm run build` if Hostinger cleans `dist/`) |
+| **Output directory** | Leave blank (Express serves `dist/` directly) |
 | **Environment** | `Production` |
 
-> **Note:** Even with `hostinger-prebuilt.zip`, Hostinger installs production dependencies from `package.json` and `package-lock.json` (`npm ci --omit=dev` or `npm install --omit=dev`). Because `vite` is dynamically imported only in development mode, production starts cleanly with Node.js + Express (`node server.js`) and never runs Vite or `tsx`.
+> **How production frontend resolution works:**
+> - `dist/` is intentionally **not** excluded in `.gitignore` so both `dist/` (compiled frontend) and `server.bundle.mjs` (compiled backend) remain present at the project root in Git and ZIP deployments.
+> - `server.bundle.mjs` resolves `dist/` relative to the application entry file first (`__dirname/dist`), then relative to `process.argv[1]`, and finally falls back to `process.cwd()/dist`.
+> - Even with `hostinger-prebuilt.zip`, Hostinger installs production dependencies from `package.json` and `package-lock.json` (`npm ci --omit=dev`). Because `vite` is dynamically imported only in development mode, prebuilt startup runs immediately via `node server.js` without Vite or `tsx`.
 
 ---
 
-## 2. Building From Source (If Deploying From Git or Hostinger Requires a Build Step)
+## 2. Building From Source (If Hostinger Does Not Preserve Prebuilt Files)
 
-If your Hostinger plan requires a build command instead of blank prebuilt fields:
+If your Hostinger deployment pipeline strips prebuilt artifacts (`dist/` or `server.bundle.mjs`) or deploys source-only:
 
 - **Install command:** `npm ci`
 - **Build command:** `npm run build`
-- **Start command:** `npm start`
+- **Start command:** `npm start` (or `npm run start:build` if your panel only exposes a Start command)
 - **Entry file:** `server.js`
-- **Output directory:** `dist` (optional; Express serves `dist/` directly)
+- **Output directory:** Leave blank (Express serves `dist/` directly)
+
+As an extra safeguard, `server.js` checks for `dist/index.html` and `server.bundle.mjs` at startup. If either file is missing and build dependencies (`vite`, `esbuild`) are installed, `server.js` automatically runs `npm run build` before booting Express.
 
 Running `npm run build` compiles:
 1. Frontend static bundle into `dist/` (`dist/index.html`, `dist/assets/`, `dist/favicon.svg`, `dist/data/catalog/`, `dist/src/assets/images/`).
