@@ -1,0 +1,1151 @@
+import { FAQS } from '../data/faqs';
+import { CONTACT_INFO, PLANS } from '../data/pricing';
+import { BlogPost } from '../types/blog';
+
+export type SeoPageKey =
+  | 'home'
+  | 'pricing'
+  | 'channels'
+  | 'devices'
+  | 'guide'
+  | 'blog'
+  | 'blog-post'
+  | 'faq'
+  | 'contact'
+  | 'admin';
+
+export interface ResolvedSeoMetadata {
+  pageKey: SeoPageKey;
+  title: string;
+  description: string;
+  keywords: string;
+  robots: string;
+  canonicalUrl: string;
+  ogType: 'website' | 'article';
+  ogLocale: string;
+  ogImage: string;
+  ogImageAlt: string;
+  articleMeta?: {
+    publishedTime: string;
+    modifiedTime: string;
+    section: string;
+    author: string;
+    tags: string[];
+  };
+  jsonLd: Record<string, unknown> | null;
+}
+
+export const DEFAULT_SITE_ORIGIN = 'https://britishsportsiptv.com';
+
+const LANGUAGE_TO_LOCALE: Record<string, { htmlLang: string; ogLocale: string }> = {
+  en: { htmlLang: 'en-GB', ogLocale: 'en_GB' },
+  zh: { htmlLang: 'zh-CN', ogLocale: 'zh_CN' },
+  pt: { htmlLang: 'pt-PT', ogLocale: 'pt_PT' },
+  hu: { htmlLang: 'hu-HU', ogLocale: 'hu_HU' },
+  pl: { htmlLang: 'pl-PL', ogLocale: 'pl_PL' },
+  ar: { htmlLang: 'ar', ogLocale: 'ar_AR' },
+  fr: { htmlLang: 'fr-FR', ogLocale: 'fr_FR' },
+  es: { htmlLang: 'es-ES', ogLocale: 'es_ES' },
+  de: { htmlLang: 'de-DE', ogLocale: 'de_DE' },
+};
+
+export function getLocaleInfo(langCode?: string): { htmlLang: string; ogLocale: string } {
+  return LANGUAGE_TO_LOCALE[langCode || 'en'] || LANGUAGE_TO_LOCALE.en;
+}
+
+export function normalizeOrigin(rawOrigin?: string | null): string {
+  const value = (rawOrigin || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\/[^/\s]+$/i.test(value)) {
+    return value;
+  }
+  return DEFAULT_SITE_ORIGIN;
+}
+
+function truncateText(text: string, maxLen: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  return `${(lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced).trim()}…`;
+}
+
+function formatBlogSeoTitle(postTitle: string): string {
+  const clean = postTitle.replace(/\s+/g, ' ').trim();
+  const suffix = ' | British Sports IPTV';
+  if (clean.length + suffix.length <= 64) {
+    return `${clean}${suffix}`;
+  }
+  if (clean.length <= 62) {
+    return clean;
+  }
+  return truncateText(clean, 60);
+}
+
+function computeWordCount(post: BlogPost): number {
+  const chunks: string[] = [post.title, post.subtitle, post.excerpt];
+  for (const section of post.sections || []) {
+    chunks.push(section.heading);
+    for (const p of section.paragraphs || []) chunks.push(p);
+    for (const b of section.bullets || []) chunks.push(b);
+  }
+  for (const k of post.keyTakeaways || []) chunks.push(k);
+  for (const faq of post.faqs || []) {
+    chunks.push(faq.question, faq.answer);
+  }
+  return chunks
+    .join(' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+function dedupeKeywords(items: string[], maxCount = 16): string {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of items) {
+    const clean = raw.replace(/\s+/g, ' ').trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(clean);
+    if (result.length >= maxCount) break;
+  }
+  return result.join(', ');
+}
+
+function toAbsoluteUrl(origin: string, pathOrUrl: string): string {
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  const normalizedPath = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  return `${origin}${normalizedPath}`;
+}
+
+function buildOrganizationNode(origin: string) {
+  return {
+    '@type': 'Organization',
+    '@id': `${origin}/#organization`,
+    name: CONTACT_INFO.brandName,
+    url: `${origin}/`,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${origin}/favicon.svg`,
+    },
+    email: CONTACT_INFO.email,
+    telephone: CONTACT_INFO.whatsappNumber,
+    sameAs: [CONTACT_INFO.telegramUrl, CONTACT_INFO.whatsappUrl],
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        telephone: CONTACT_INFO.whatsappNumber,
+        contactType: 'customer support',
+        areaServed: ['GB', 'IE', 'EU', 'US', 'CA'],
+        availableLanguage: [
+          'English',
+          'Chinese',
+          'Portuguese',
+          'Hungarian',
+          'Polish',
+          'Arabic',
+          'French',
+          'Spanish',
+          'German',
+        ],
+      },
+    ],
+  };
+}
+
+function buildWebSiteNode(origin: string, htmlLang: string) {
+  return {
+    '@type': 'WebSite',
+    '@id': `${origin}/#website`,
+    url: `${origin}/`,
+    name: CONTACT_INFO.brandName,
+    description:
+      '4K Ultra HD UK and global live sports IPTV service featuring Premier League, Formula 1, Champions League, Boxing, Rugby, Cricket, and 20,000+ live channels.',
+    publisher: { '@id': `${origin}/#organization` },
+    inLanguage: htmlLang,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${origin}/channel-list?q={search_term_string}`,
+      },
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}
+
+function buildBreadcrumbNode(
+  origin: string,
+  canonicalUrl: string,
+  items: Array<{ name: string; path: string }>
+) {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${canonicalUrl}#breadcrumb`,
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: toAbsoluteUrl(origin, item.path),
+    })),
+  };
+}
+
+function buildProductNode(origin: string, canonicalUrl: string, description: string) {
+  return {
+    '@type': 'Product',
+    '@id': `${origin}/pricing#product`,
+    name: 'British Sports IPTV 4K Subscription',
+    description,
+    image: `${origin}/src/assets/images/hero_premier_league_1792306503169.jpg`,
+    brand: {
+      '@type': 'Brand',
+      name: CONTACT_INFO.brandName,
+    },
+    category: 'Streaming Television Subscription',
+    url: canonicalUrl,
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: '4.9',
+      bestRating: '5',
+      worstRating: '1',
+      reviewCount: '1420',
+    },
+    offers: {
+      '@type': 'AggregateOffer',
+      lowPrice: '19.99',
+      highPrice: '350.00',
+      priceCurrency: 'GBP',
+      offerCount: PLANS.length,
+      offers: PLANS.map((plan) => ({
+        '@type': 'Offer',
+        name: `British Sports IPTV ${plan.duration} (${plan.name})`,
+        price: plan.priceGBP.toFixed(2),
+        priceCurrency: 'GBP',
+        availability: 'https://schema.org/InStock',
+        url: `${origin}/pricing`,
+        description: `${plan.duration} plan with ${plan.connections} simultaneous connections, 20,000+ live channels, and 4K sports.`,
+      })),
+    },
+  };
+}
+
+function buildFaqNode(canonicalUrl: string, items: Array<{ question: string; answer: string }>) {
+  return {
+    '@type': 'FAQPage',
+    '@id': `${canonicalUrl}#faq`,
+    mainEntity: items.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
+    })),
+  };
+}
+
+function buildBlogPostingNode(origin: string, post: BlogPost, isFullView: boolean) {
+  const postUrl = `${origin}/blog/${encodeURIComponent(post.slug)}`;
+  const keywordsList = dedupeKeywords(
+    [post.targetKeyword, ...(post.secondaryKeywords || []), ...(post.tags || []), post.category],
+    12
+  );
+  const node: Record<string, unknown> = {
+    '@type': 'BlogPosting',
+    '@id': `${postUrl}#article`,
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': postUrl,
+    },
+    url: postUrl,
+    headline: post.title,
+    alternativeHeadline: post.subtitle,
+    description: truncateText(post.metaDescription || post.excerpt, 160),
+    image: {
+      '@type': 'ImageObject',
+      url: post.imageUrl,
+      caption: post.imageAlt || post.title,
+    },
+    datePublished: post.publishedAt,
+    dateModified: post.publishedAt,
+    author: {
+      '@type': 'Organization',
+      name: post.author || 'British Sports Editorial Desk',
+      url: `${origin}/blog`,
+    },
+    publisher: {
+      '@id': `${origin}/#organization`,
+    },
+    articleSection: post.category,
+    keywords: keywordsList,
+    inLanguage: 'en-GB',
+    isPartOf: {
+      '@id': `${origin}/blog#blog`,
+    },
+  };
+
+  if (isFullView) {
+    node.wordCount = computeWordCount(post);
+    node.timeRequired = `PT${Math.max(1, post.readingTimeMinutes || 5)}M`;
+  }
+
+  return node;
+}
+
+export function resolvePathToSeoKey(pathname: string): {
+  pageKey: SeoPageKey;
+  blogSlug: string | null;
+} {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean.startsWith('/blog/')) {
+    const slug = decodeURIComponent(clean.slice('/blog/'.length)).trim();
+    if (slug) {
+      return { pageKey: 'blog-post', blogSlug: slug };
+    }
+    return { pageKey: 'blog', blogSlug: null };
+  }
+  switch (clean) {
+    case '/pricing':
+      return { pageKey: 'pricing', blogSlug: null };
+    case '/channel-list':
+    case '/channels':
+      return { pageKey: 'channels', blogSlug: null };
+    case '/devices':
+      return { pageKey: 'devices', blogSlug: null };
+    case '/iptv-guide':
+    case '/guide':
+      return { pageKey: 'guide', blogSlug: null };
+    case '/blog':
+      return { pageKey: 'blog', blogSlug: null };
+    case '/faq':
+      return { pageKey: 'faq', blogSlug: null };
+    case '/contact':
+      return { pageKey: 'contact', blogSlug: null };
+    case '/admin':
+      return { pageKey: 'admin', blogSlug: null };
+    default:
+      return { pageKey: 'home', blogSlug: null };
+  }
+}
+
+export function resolveSeoMetadata(params: {
+  origin?: string | null;
+  pathname: string;
+  posts?: BlogPost[];
+  activePost?: BlogPost | null;
+  languageCode?: string;
+}): ResolvedSeoMetadata {
+  const origin = normalizeOrigin(params.origin);
+  const { htmlLang, ogLocale } = getLocaleInfo(params.languageCode);
+  const { pageKey: rawKey, blogSlug } = resolvePathToSeoKey(params.pathname);
+  const posts = Array.isArray(params.posts) ? params.posts : [];
+
+  const matchedPost =
+    params.activePost ||
+    (rawKey === 'blog-post' && blogSlug
+      ? posts.find((p) => p.slug === blogSlug) || null
+      : null);
+
+  const pageKey: SeoPageKey = rawKey === 'blog-post' && !matchedPost ? 'blog' : rawKey;
+
+  const defaultHeroImage = `${origin}/src/assets/images/hero_premier_league_1792306503169.jpg`;
+  const devicesImage = `${origin}/src/assets/images/devices_streaming_setup_1792306504547.jpg`;
+  const sportsImage = `${origin}/src/assets/images/friends_sports_viewing_1792306503581.jpg`;
+  const guideImage = `${origin}/src/assets/images/family_movie_night_1792306504453.jpg`;
+
+  const indexRobots =
+    'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
+
+  const organizationNode = buildOrganizationNode(origin);
+  const websiteNode = buildWebSiteNode(origin, htmlLang);
+
+  // Admin panel is strictly private and non-indexed
+  if (pageKey === 'admin') {
+    const canonicalUrl = `${origin}/admin`;
+    return {
+      pageKey: 'admin',
+      title: 'Admin Panel | British Sports IPTV',
+      description: 'Protected British Sports IPTV editorial and auto-blogging management console.',
+      keywords: 'British Sports IPTV admin',
+      robots: 'noindex, nofollow, noarchive',
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogImage: defaultHeroImage,
+      ogImageAlt: 'British Sports IPTV',
+      jsonLd: null,
+    };
+  }
+
+  // Individual Blog Article (/blog/:slug) — dynamic BlogPosting + FAQPage + BreadcrumbList
+  if (pageKey === 'blog-post' && matchedPost) {
+    const canonicalUrl = `${origin}/blog/${encodeURIComponent(matchedPost.slug)}`;
+    const title = formatBlogSeoTitle(matchedPost.title);
+    const description = truncateText(matchedPost.metaDescription || matchedPost.excerpt, 158);
+    const keywords = dedupeKeywords(
+      [
+        matchedPost.targetKeyword,
+        ...(matchedPost.secondaryKeywords || []),
+        ...(matchedPost.tags || []),
+        matchedPost.category,
+        'British Sports IPTV',
+        'UK 4K sports streaming',
+      ],
+      14
+    );
+
+    const graph: Record<string, unknown>[] = [
+      organizationNode,
+      websiteNode,
+      {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+        url: canonicalUrl,
+        name: title,
+        description,
+        isPartOf: { '@id': `${origin}/#website` },
+        primaryImageOfPage: {
+          '@type': 'ImageObject',
+          url: matchedPost.imageUrl,
+        },
+        datePublished: matchedPost.publishedAt,
+        dateModified: matchedPost.publishedAt,
+        breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+        inLanguage: htmlLang,
+      },
+      buildBreadcrumbNode(origin, canonicalUrl, [
+        { name: 'Home', path: '/' },
+        { name: 'British Sports Blog', path: '/blog' },
+        { name: matchedPost.title, path: `/blog/${encodeURIComponent(matchedPost.slug)}` },
+      ]),
+      buildBlogPostingNode(origin, matchedPost, true),
+    ];
+
+    if (matchedPost.faqs && matchedPost.faqs.length > 0) {
+      graph.push(buildFaqNode(canonicalUrl, matchedPost.faqs));
+    }
+
+    return {
+      pageKey: 'blog-post',
+      title,
+      description,
+      keywords,
+      robots: indexRobots,
+      canonicalUrl,
+      ogType: 'article',
+      ogLocale,
+      ogImage: matchedPost.imageUrl || defaultHeroImage,
+      ogImageAlt: matchedPost.imageAlt || matchedPost.title,
+      articleMeta: {
+        publishedTime: matchedPost.publishedAt,
+        modifiedTime: matchedPost.publishedAt,
+        section: matchedPost.category,
+        author: matchedPost.author || 'British Sports Editorial Desk',
+        tags: [matchedPost.targetKeyword, ...(matchedPost.tags || [])].filter(Boolean).slice(0, 6),
+      },
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': graph,
+      },
+    };
+  }
+
+  // Blog Index (/blog) — dynamically lists ALL live published posts in Blog schema
+  if (pageKey === 'blog') {
+    const canonicalUrl = `${origin}/blog`;
+    const title = 'British Sports Blog – 4K Matchday & UK Streaming Guides';
+    const description =
+      'Read British Sports IPTV matchday guides for Premier League, Formula 1, Champions League, Boxing, Rugby, and Cricket with 4K 60fps UK streaming tips.';
+    const dynamicKeywords = dedupeKeywords(
+      [
+        'British Sports Blog',
+        'Premier League 4K streaming guide',
+        'Formula 1 Silverstone 4K UK',
+        'Champions League IPTV guide',
+        'UK sports IPTV blog',
+        'Firestick 4K sports setup',
+        ...posts.slice(0, 8).map((p) => p.targetKeyword),
+        ...posts.slice(0, 6).map((p) => p.category),
+      ],
+      16
+    );
+    const featuredImage = posts[0]?.imageUrl || defaultHeroImage;
+    const latestPublishedAt = posts[0]?.publishedAt || new Date().toISOString();
+
+    return {
+      pageKey: 'blog',
+      title,
+      description,
+      keywords: dynamicKeywords,
+      robots: indexRobots,
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogImage: featuredImage,
+      ogImageAlt: posts[0]?.imageAlt || 'British Sports IPTV Editorial Blog',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          organizationNode,
+          websiteNode,
+          {
+            '@type': 'CollectionPage',
+            '@id': canonicalUrl,
+            url: canonicalUrl,
+            name: title,
+            description,
+            isPartOf: { '@id': `${origin}/#website` },
+            dateModified: latestPublishedAt,
+            breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+            inLanguage: htmlLang,
+          },
+          buildBreadcrumbNode(origin, canonicalUrl, [
+            { name: 'Home', path: '/' },
+            { name: 'British Sports Blog', path: '/blog' },
+          ]),
+          {
+            '@type': 'Blog',
+            '@id': `${origin}/blog#blog`,
+            url: canonicalUrl,
+            name: 'British Sports IPTV Editorial Blog',
+            description,
+            publisher: { '@id': `${origin}/#organization` },
+            inLanguage: htmlLang,
+            blogPost: posts.slice(0, 30).map((post) => buildBlogPostingNode(origin, post, false)),
+          },
+        ],
+      },
+    };
+  }
+
+  // Pricing (/pricing)
+  if (pageKey === 'pricing') {
+    const canonicalUrl = `${origin}/pricing`;
+    const title = 'UK IPTV Pricing & 4K Plans from £19.99 | British IPTV';
+    const description =
+      'Compare British Sports IPTV plans: 3M (£19.99), 6M (£29.99), 12M (£45), and Lifetime (£350). Up to 5 connections, 4K 60fps UK sports, VOD & instant setup.';
+    const keywords = dedupeKeywords([
+      'British Sports IPTV pricing',
+      'UK IPTV subscription plans',
+      'cheap 4K IPTV UK',
+      '12 month IPTV UK',
+      'lifetime IPTV UK',
+      'multi-device IPTV subscription',
+      'Premier League IPTV price',
+      'IPTV free trial UK',
+    ]);
+
+    return {
+      pageKey: 'pricing',
+      title,
+      description,
+      keywords,
+      robots: indexRobots,
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogImage: sportsImage,
+      ogImageAlt: 'British Sports IPTV 4K Subscription Plans',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          organizationNode,
+          websiteNode,
+          {
+            '@type': 'WebPage',
+            '@id': canonicalUrl,
+            url: canonicalUrl,
+            name: title,
+            description,
+            isPartOf: { '@id': `${origin}/#website` },
+            breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+            inLanguage: htmlLang,
+          },
+          buildBreadcrumbNode(origin, canonicalUrl, [
+            { name: 'Home', path: '/' },
+            { name: 'Pricing Plans', path: '/pricing' },
+          ]),
+          buildProductNode(origin, canonicalUrl, description),
+        ],
+      },
+    };
+  }
+
+  // Channel List (/channel-list)
+  if (pageKey === 'channels') {
+    const canonicalUrl = `${origin}/channel-list`;
+    const title = '20,000+ UK & Global IPTV Channels List | British Sports';
+    const description =
+      'Explore 20,000+ live UK and international IPTV channels: Sky Sports, TNT Sports, Premier League 4K, F1, UFC, Sky Cinema, and global networks in 4K UHD.';
+    const keywords = dedupeKeywords([
+      'UK IPTV channel list',
+      'Sky Sports IPTV channels',
+      'TNT Sports 4K IPTV',
+      'Premier League channels list',
+      'global IPTV directory',
+      'British TV channels live',
+      '4K sports IPTV list',
+      'international IPTV channels',
+    ]);
+
+    const featuredCategories = [
+      'UK Sports 4K (Sky Sports, TNT Sports, Premier League)',
+      'Formula 1, MotoGP & Live Motorsport',
+      'Boxing PPV, UFC & Combat Sports',
+      'UK Entertainment, BBC, ITV & Sky Cinema',
+      'European, US, Arabic & Global Live Networks',
+      '100,000+ 4K Movies & Boxset VOD Library',
+    ];
+
+    return {
+      pageKey: 'channels',
+      title,
+      description,
+      keywords,
+      robots: indexRobots,
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogImage: sportsImage,
+      ogImageAlt: 'British Sports IPTV 20,000+ Channel List',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          organizationNode,
+          websiteNode,
+          {
+            '@type': 'CollectionPage',
+            '@id': canonicalUrl,
+            url: canonicalUrl,
+            name: title,
+            description,
+            isPartOf: { '@id': `${origin}/#website` },
+            breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+            inLanguage: htmlLang,
+          },
+          buildBreadcrumbNode(origin, canonicalUrl, [
+            { name: 'Home', path: '/' },
+            { name: 'Channel List', path: '/channel-list' },
+          ]),
+          {
+            '@type': 'ItemList',
+            '@id': `${canonicalUrl}#channellist`,
+            name: 'British Sports IPTV Global Channel Directory',
+            description,
+            numberOfItems: 20000,
+            itemListElement: featuredCategories.map((name, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              name,
+            })),
+          },
+        ],
+      },
+    };
+  }
+
+  // Devices (/devices)
+  if (pageKey === 'devices') {
+    const canonicalUrl = `${origin}/devices`;
+    const title = 'IPTV Setup Guides: Firestick, Smart TV & Apple TV | UK';
+    const description =
+      'Step-by-step setup guides for British Sports IPTV on Amazon Firestick, Samsung & LG Smart TV, Android TV, Apple TV 4K, iOS, and PC in under 3 minutes.';
+    const keywords = dedupeKeywords([
+      'IPTV Firestick setup guide',
+      'Samsung Smart TV IPTV',
+      'LG webOS IPTV setup',
+      'TiviMate setup UK',
+      'IPTV Smarters Pro guide',
+      'Apple TV 4K IPTV',
+      'Android TV box IPTV',
+      'IBO Player setup',
+    ]);
+
+    return {
+      pageKey: 'devices',
+      title,
+      description,
+      keywords,
+      robots: indexRobots,
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogImage: devicesImage,
+      ogImageAlt: 'British Sports IPTV Compatible Streaming Devices',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          organizationNode,
+          websiteNode,
+          {
+            '@type': 'WebPage',
+            '@id': canonicalUrl,
+            url: canonicalUrl,
+            name: title,
+            description,
+            isPartOf: { '@id': `${origin}/#website` },
+            breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+            inLanguage: htmlLang,
+          },
+          buildBreadcrumbNode(origin, canonicalUrl, [
+            { name: 'Home', path: '/' },
+            { name: 'Devices & Setup', path: '/devices' },
+          ]),
+          {
+            '@type': 'HowTo',
+            '@id': `${canonicalUrl}#howto`,
+            name: 'How to Install British Sports IPTV on Firestick, Smart TV, and Android',
+            description,
+            image: devicesImage,
+            totalTime: 'PT3M',
+            step: [
+              {
+                '@type': 'HowToStep',
+                position: 1,
+                name: 'Install an IPTV Player App',
+                text: 'Install TiviMate, IPTV Smarters Pro, or IBO Player Pro on your Firestick, Smart TV, Apple TV, or mobile device.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 2,
+                name: 'Request Your Credentials or Free 6-Hour Trial',
+                text: 'Order a subscription or start a free 6-hour trial via WhatsApp to receive your Xtream Codes login and M3U playlist link.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 3,
+                name: 'Sign In and Start Streaming in 4K',
+                text: 'Enter your Server URL, Username, and Password to load 20,000+ live channels, 7-day EPG, and 4K sports immediately.',
+              },
+            ],
+          },
+        ],
+      },
+    };
+  }
+
+  // IPTV Guide (/iptv-guide)
+  if (pageKey === 'guide') {
+    const canonicalUrl = `${origin}/iptv-guide`;
+    const title = 'UK IPTV Guide: Buffer-Free 4K, EPG & Xtream Codes Setup';
+    const description =
+      'Master buffer-free 4K IPTV streaming in the UK: Xtream Codes vs M3U playlists, 7-day EPG setup, 60fps player settings, and bypassing peak ISP throttling.';
+    const keywords = dedupeKeywords([
+      'UK IPTV guide 2026',
+      'Xtream Codes vs M3U',
+      'stop IPTV buffering UK',
+      'EPG TV guide setup',
+      'UK ISP throttling IPTV',
+      '4K 60fps IPTV settings',
+      'TiviMate optimization guide',
+      'anti-freeze IPTV UK',
+    ]);
+
+    return {
+      pageKey: 'guide',
+      title,
+      description,
+      keywords,
+      robots: indexRobots,
+      canonicalUrl,
+      ogType: 'article',
+      ogLocale,
+      ogImage: guideImage,
+      ogImageAlt: 'British Sports IPTV Streaming Optimization Guide',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          organizationNode,
+          websiteNode,
+          {
+            '@type': 'WebPage',
+            '@id': canonicalUrl,
+            url: canonicalUrl,
+            name: title,
+            description,
+            isPartOf: { '@id': `${origin}/#website` },
+            breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+            inLanguage: htmlLang,
+          },
+          buildBreadcrumbNode(origin, canonicalUrl, [
+            { name: 'Home', path: '/' },
+            { name: 'IPTV Guide', path: '/iptv-guide' },
+          ]),
+          {
+            '@type': 'TechArticle',
+            '@id': `${canonicalUrl}#article`,
+            headline: 'Complete UK IPTV Guide: Xtream Codes, 7-Day EPG & Zero-Buffering 4K Setup',
+            description,
+            image: guideImage,
+            author: { '@id': `${origin}/#organization` },
+            publisher: { '@id': `${origin}/#organization` },
+            mainEntityOfPage: { '@id': canonicalUrl },
+            inLanguage: htmlLang,
+            keywords,
+          },
+        ],
+      },
+    };
+  }
+
+  // FAQ (/faq)
+  if (pageKey === 'faq') {
+    const canonicalUrl = `${origin}/faq`;
+    const title = 'British Sports IPTV FAQ – Trials, 3pm Games & Support';
+    const description =
+      'Find answers on British Sports IPTV free 6-hour trials, Saturday 3pm Premier League matches, compatible devices, VPNs, payment options & 48h guarantee.';
+    const keywords = dedupeKeywords([
+      'British Sports IPTV FAQ',
+      'UK IPTV questions',
+      '3pm Premier League IPTV',
+      'IPTV free trial FAQ',
+      'do I need VPN for IPTV UK',
+      'IPTV multi-connection',
+      'British IPTV legal UK',
+      'IPTV money back guarantee',
+    ]);
+
+    return {
+      pageKey: 'faq',
+      title,
+      description,
+      keywords,
+      robots: indexRobots,
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogImage: defaultHeroImage,
+      ogImageAlt: 'British Sports IPTV Frequently Asked Questions',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          organizationNode,
+          websiteNode,
+          {
+            '@type': 'WebPage',
+            '@id': canonicalUrl,
+            url: canonicalUrl,
+            name: title,
+            description,
+            isPartOf: { '@id': `${origin}/#website` },
+            breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+            inLanguage: htmlLang,
+          },
+          buildBreadcrumbNode(origin, canonicalUrl, [
+            { name: 'Home', path: '/' },
+            { name: 'FAQ', path: '/faq' },
+          ]),
+          buildFaqNode(canonicalUrl, FAQS),
+        ],
+      },
+    };
+  }
+
+  // Contact (/contact)
+  if (pageKey === 'contact') {
+    const canonicalUrl = `${origin}/contact`;
+    const title = '24/7 UK Support: WhatsApp & Telegram | British Sports';
+    const description = `Get 24/7 British Sports IPTV support via WhatsApp (${CONTACT_INFO.whatsappNumber}), Telegram (@${CONTACT_INFO.telegramUsername}), or email for instant 6-hour trial activation and setup help.`;
+    const keywords = dedupeKeywords([
+      'British Sports IPTV contact',
+      'UK IPTV WhatsApp support',
+      'IPTV Telegram support',
+      'instant IPTV activation UK',
+      '24/7 IPTV customer service',
+      'free 6 hour IPTV trial UK',
+    ]);
+
+    return {
+      pageKey: 'contact',
+      title,
+      description,
+      keywords,
+      robots: indexRobots,
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogImage: defaultHeroImage,
+      ogImageAlt: 'Contact British Sports IPTV 24/7 Support',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          organizationNode,
+          websiteNode,
+          {
+            '@type': 'ContactPage',
+            '@id': canonicalUrl,
+            url: canonicalUrl,
+            name: title,
+            description,
+            isPartOf: { '@id': `${origin}/#website` },
+            mainEntity: { '@id': `${origin}/#organization` },
+            breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+            inLanguage: htmlLang,
+          },
+          buildBreadcrumbNode(origin, canonicalUrl, [
+            { name: 'Home', path: '/' },
+            { name: 'Contact Support', path: '/contact' },
+          ]),
+        ],
+      },
+    };
+  }
+
+  // Home (/) — full dynamic site schema including latest published blogs
+  const canonicalUrl = `${origin}/`;
+  const title = 'British Sports IPTV – 4K UK Live Sports & TV | Free Trial';
+  const description =
+    'Watch 20,000+ UK & global live sports channels, Premier League 4K 60fps, movies, and TV with instant activation and a free 6-hour trial on Firestick & TV.';
+  const keywords = dedupeKeywords([
+    'British Sports IPTV',
+    'Best IPTV UK 2026',
+    'Premier League 4K IPTV',
+    'UK sports streaming',
+    '4K IPTV UK',
+    'Sky Sports IPTV',
+    'TNT Sports IPTV',
+    'IPTV free trial UK',
+    'Firestick IPTV UK',
+    'TiviMate UK',
+    'IPTV Smarters UK',
+    'anti-freeze IPTV',
+  ]);
+
+  const homeGraph: Record<string, unknown>[] = [
+    organizationNode,
+    websiteNode,
+    {
+      '@type': 'WebPage',
+      '@id': canonicalUrl,
+      url: canonicalUrl,
+      name: title,
+      description,
+      isPartOf: { '@id': `${origin}/#website` },
+      about: { '@id': `${origin}/#organization` },
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: defaultHeroImage,
+      },
+      breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+      inLanguage: htmlLang,
+    },
+    buildBreadcrumbNode(origin, canonicalUrl, [{ name: 'Home', path: '/' }]),
+    buildProductNode(origin, canonicalUrl, description),
+    buildFaqNode(canonicalUrl, FAQS),
+  ];
+
+  if (posts.length > 0) {
+    homeGraph.push({
+      '@type': 'Blog',
+      '@id': `${origin}/blog#blog`,
+      url: `${origin}/blog`,
+      name: 'British Sports IPTV Editorial Blog',
+      publisher: { '@id': `${origin}/#organization` },
+      blogPost: posts.slice(0, 6).map((post) => buildBlogPostingNode(origin, post, false)),
+    });
+  }
+
+  return {
+    pageKey: 'home',
+    title,
+    description,
+    keywords,
+    robots: indexRobots,
+    canonicalUrl,
+    ogType: 'website',
+    ogLocale,
+    ogImage: defaultHeroImage,
+    ogImageAlt: 'British Sports IPTV 4K Live Sports & UK TV Streaming',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': homeGraph,
+    },
+  };
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export function generateSitemapXml(originInput: string | null | undefined, posts: BlogPost[]): string {
+  const origin = normalizeOrigin(originInput);
+  const today = new Date().toISOString().slice(0, 10);
+  const latestBlogDate = posts[0]?.publishedAt
+    ? new Date(posts[0].publishedAt).toISOString().slice(0, 10)
+    : today;
+
+  const staticRoutes: Array<{ path: string; lastmod: string; changefreq: string; priority: string }> = [
+    { path: '/', lastmod: latestBlogDate, changefreq: 'daily', priority: '1.0' },
+    { path: '/pricing', lastmod: today, changefreq: 'weekly', priority: '0.9' },
+    { path: '/channel-list', lastmod: today, changefreq: 'weekly', priority: '0.9' },
+    { path: '/devices', lastmod: today, changefreq: 'monthly', priority: '0.8' },
+    { path: '/iptv-guide', lastmod: today, changefreq: 'monthly', priority: '0.8' },
+    { path: '/blog', lastmod: latestBlogDate, changefreq: 'daily', priority: '0.9' },
+    { path: '/faq', lastmod: today, changefreq: 'monthly', priority: '0.7' },
+    { path: '/contact', lastmod: today, changefreq: 'monthly', priority: '0.7' },
+  ];
+
+  const urlsXml: string[] = staticRoutes.map(
+    (route) => `  <url>
+    <loc>${escapeXml(`${origin}${route.path}`)}</loc>
+    <lastmod>${route.lastmod}</lastmod>
+    <changefreq>${route.changefreq}</changefreq>
+    <priority>${route.priority}</priority>
+  </url>`
+  );
+
+  for (const post of posts) {
+    const loc = `${origin}/blog/${encodeURIComponent(post.slug)}`;
+    const lastmod = (() => {
+      try {
+        return new Date(post.publishedAt).toISOString().slice(0, 10);
+      } catch {
+        return today;
+      }
+    })();
+    const imageBlock = post.imageUrl
+      ? `
+    <image:image>
+      <image:loc>${escapeXml(post.imageUrl)}</image:loc>
+      <image:title>${escapeXml(post.title)}</image:title>
+      <image:caption>${escapeXml(post.imageAlt || post.title)}</image:caption>
+    </image:image>`
+      : '';
+    urlsXml.push(`  <url>
+    <loc>${escapeXml(loc)}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>${imageBlock}
+  </url>`);
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${urlsXml.join('\n')}
+</urlset>
+`;
+}
+
+export function generateRobotsTxt(originInput: string | null | undefined): string {
+  const origin = normalizeOrigin(originInput);
+  return `User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: ${origin}/sitemap.xml
+`;
+}
+
+export function generateRssXml(originInput: string | null | undefined, posts: BlogPost[]): string {
+  const origin = normalizeOrigin(originInput);
+  const itemsXml = posts
+    .slice(0, 30)
+    .map((post) => {
+      const link = `${origin}/blog/${encodeURIComponent(post.slug)}`;
+      const pubDate = (() => {
+        try {
+          return new Date(post.publishedAt).toUTCString();
+        } catch {
+          return new Date().toUTCString();
+        }
+      })();
+      return `    <item>
+      <title>${escapeXml(post.title)}</title>
+      <link>${escapeXml(link)}</link>
+      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <pubDate>${pubDate}</pubDate>
+      <category>${escapeXml(post.category)}</category>
+      <description>${escapeXml(post.metaDescription || post.excerpt)}</description>
+    </item>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>British Sports IPTV Blog – 4K Matchday &amp; UK Streaming Guides</title>
+    <link>${escapeXml(`${origin}/blog`)}</link>
+    <description>Premier League, Formula 1, Champions League, Boxing, Rugby, and Cricket 4K streaming guides from British Sports IPTV.</description>
+    <language>en-gb</language>
+    <atom:link href="${escapeXml(`${origin}/rss.xml`)}" rel="self" type="application/rss+xml" />
+${itemsXml}
+  </channel>
+</rss>
+`;
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeHtmlText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeJsonLd(obj: Record<string, unknown>): string {
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
+}
+
+export function injectSeoIntoHtml(html: string, seo: ResolvedSeoMetadata): string {
+  const articleTagsHtml = seo.articleMeta
+    ? [
+        `<meta property="article:published_time" content="${escapeHtmlAttr(seo.articleMeta.publishedTime)}" />`,
+        `<meta property="article:modified_time" content="${escapeHtmlAttr(seo.articleMeta.modifiedTime)}" />`,
+        `<meta property="article:section" content="${escapeHtmlAttr(seo.articleMeta.section)}" />`,
+        ...seo.articleMeta.tags.map(
+          (tag) => `<meta property="article:tag" content="${escapeHtmlAttr(tag)}" />`
+        ),
+      ].join('\n    ')
+    : '';
+
+  const schemaScriptHtml = seo.jsonLd
+    ? `<script id="site-schema" type="application/ld+json">${escapeJsonLd(seo.jsonLd)}</script>`
+    : '';
+
+  const seoBlock = `<!-- SEO:START -->
+    <title>${escapeHtmlText(seo.title)}</title>
+    <meta name="description" content="${escapeHtmlAttr(seo.description)}" />
+    <meta name="keywords" content="${escapeHtmlAttr(seo.keywords)}" />
+    <meta name="robots" content="${escapeHtmlAttr(seo.robots)}" />
+    <link rel="canonical" href="${escapeHtmlAttr(seo.canonicalUrl)}" />
+    <meta property="og:locale" content="${escapeHtmlAttr(seo.ogLocale)}" />
+    <meta property="og:type" content="${escapeHtmlAttr(seo.ogType)}" />
+    <meta property="og:site_name" content="British Sports IPTV" />
+    <meta property="og:url" content="${escapeHtmlAttr(seo.canonicalUrl)}" />
+    <meta property="og:title" content="${escapeHtmlAttr(seo.title)}" />
+    <meta property="og:description" content="${escapeHtmlAttr(seo.description)}" />
+    <meta property="og:image" content="${escapeHtmlAttr(seo.ogImage)}" />
+    <meta property="og:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />
+    ${articleTagsHtml}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@RanafaisalSKP" />
+    <meta name="twitter:creator" content="@RanafaisalSKP" />
+    <meta name="twitter:title" content="${escapeHtmlAttr(seo.title)}" />
+    <meta name="twitter:description" content="${escapeHtmlAttr(seo.description)}" />
+    <meta name="twitter:image" content="${escapeHtmlAttr(seo.ogImage)}" />
+    <meta name="twitter:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />
+    ${schemaScriptHtml}
+    <!-- SEO:END -->`;
+
+  if (html.includes('<!-- SEO:START -->') && html.includes('<!-- SEO:END -->')) {
+    return html.replace(/<!-- SEO:START -->[\s\S]*?<!-- SEO:END -->/, seoBlock);
+  }
+  return html.replace('</head>', `    ${seoBlock}\n  </head>`);
+}

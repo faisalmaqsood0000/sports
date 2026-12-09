@@ -28,9 +28,31 @@ import {
   verifyAdminPasscode,
   verifyAdminToken,
 } from './server/adminAuth';
+import {
+  generateRobotsTxt,
+  generateRssXml,
+  generateSitemapXml,
+  injectSeoIntoHtml,
+  normalizeOrigin,
+  resolveSeoMetadata,
+} from './src/seo/seoEngine';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function resolveRequestOrigin(req: Request): string {
+  const configured = (process.env.APP_URL || '').trim();
+  if (/^https?:\/\/[^/\s]+$/i.test(configured.replace(/\/+$/, ''))) {
+    return normalizeOrigin(configured);
+  }
+  const host = req.get('host');
+  if (host) {
+    const protoHeader = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+    const proto = protoHeader === 'http' || protoHeader === 'https' ? protoHeader : 'https';
+    return normalizeOrigin(`${proto}://${host}`);
+  }
+  return normalizeOrigin(undefined);
+}
 
 async function startServer() {
   const app = express();
@@ -40,6 +62,42 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '2mb' }));
+
+  // Prevent search engines from indexing API responses
+  app.use('/api', (_req: Request, res: Response, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
+
+  // Dynamic Technical SEO Endpoints (robots.txt, sitemap.xml, rss.xml)
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const origin = resolveRequestOrigin(req);
+    res
+      .status(200)
+      .setHeader('Cache-Control', 'public, max-age=3600')
+      .type('text/plain; charset=utf-8')
+      .send(generateRobotsTxt(origin));
+  });
+
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const origin = resolveRequestOrigin(req);
+    const { posts } = getBlogDashboard();
+    res
+      .status(200)
+      .setHeader('Cache-Control', 'public, max-age=600')
+      .type('application/xml; charset=utf-8')
+      .send(generateSitemapXml(origin, posts));
+  });
+
+  app.get('/rss.xml', (req: Request, res: Response) => {
+    const origin = resolveRequestOrigin(req);
+    const { posts } = getBlogDashboard();
+    res
+      .status(200)
+      .setHeader('Cache-Control', 'public, max-age=600')
+      .type('application/rss+xml; charset=utf-8')
+      .send(generateRssXml(origin, posts));
+  });
 
   // Public health endpoint (registered before static & SPA fallback)
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -310,18 +368,44 @@ async function startServer() {
       })
     );
 
-    // SPA fallback for frontend routes; never return HTML for missing static assets
+    // Cache index.html template in memory (refreshes automatically if mtime changes)
+    let cachedIndexTemplate: { mtimeMs: number; html: string } | null = null;
+    const readIndexTemplate = (): string | null => {
+      if (!fs.existsSync(indexHtmlPath)) return null;
+      const stat = fs.statSync(indexHtmlPath);
+      if (!cachedIndexTemplate || cachedIndexTemplate.mtimeMs !== stat.mtimeMs) {
+        cachedIndexTemplate = {
+          mtimeMs: stat.mtimeMs,
+          html: fs.readFileSync(indexHtmlPath, 'utf-8'),
+        };
+      }
+      return cachedIndexTemplate.html;
+    };
+
+    // SPA fallback with dynamic server-side SEO & JSON-LD injection per route/blog post
     app.get('*', (req: Request, res: Response) => {
       const reqPath = req.path || '/';
       if (/\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|json|xml|txt)$/i.test(reqPath)) {
         res.status(404).type('text/plain').send('Not Found');
         return;
       }
-      if (!fs.existsSync(indexHtmlPath)) {
+      const templateHtml = readIndexTemplate();
+      if (!templateHtml) {
         res.status(500).type('text/plain').send('Compiled frontend (dist/index.html) not found. Run npm run build.');
         return;
       }
-      res.sendFile(indexHtmlPath);
+      const origin = resolveRequestOrigin(req);
+      const { posts } = getBlogDashboard();
+      const seo = resolveSeoMetadata({
+        origin,
+        pathname: reqPath,
+        posts,
+      });
+      if (seo.pageKey === 'admin') {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      }
+      const hydratedHtml = injectSeoIntoHtml(templateHtml, seo);
+      res.status(200).type('text/html; charset=utf-8').send(hydratedHtml);
     });
   }
 

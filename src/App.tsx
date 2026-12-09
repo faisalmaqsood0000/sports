@@ -17,6 +17,8 @@ import { MessageCircle, Send } from 'lucide-react';
 import { usePageSeo } from './hooks/usePageSeo';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { buildWhatsAppLink } from './utils/whatsapp';
+import { INITIAL_BLOG_POSTS } from './data/initialBlogs';
+import { BlogPost } from './types/blog';
 import {
   initSmoothWheelScroll,
   smoothScrollToId,
@@ -100,15 +102,42 @@ function AppContent() {
   const [currentView, setCurrentView] = useState<NavView>(
     initialRouteView === 'pricing' || initialRouteView === 'faq' ? 'home' : initialRouteView
   );
+  const [seoView, setSeoView] = useState<NavView>(initialRouteView);
   const [activeBlogSlug, setActiveBlogSlug] = useState<string | null>(() =>
     typeof window !== 'undefined' ? extractBlogSlug(window.location.pathname) : null
   );
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(INITIAL_BLOG_POSTS);
   const [currency, setCurrency] = useState<CurrencyCode>('GBP');
   const [isTrialModalOpen, setIsTrialModalOpen] = useState(false);
   const [selectedPlanForCheckout, setSelectedPlanForCheckout] = useState<Plan | null>(null);
 
-  // Dynamically manage SEO, OpenGraph tags, and Schema.org JSON-LD for each page view
-  usePageSeo(currentView);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/blogs')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { posts?: BlogPost[] } | null) => {
+        if (active && data && Array.isArray(data.posts) && data.posts.length > 0) {
+          setBlogPosts(data.posts);
+        }
+      })
+      .catch(() => {
+        // Keep seeded posts when offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentView]);
+
+  const activeBlogPost = activeBlogSlug
+    ? blogPosts.find((post) => post.slug === activeBlogSlug) || null
+    : null;
+
+  // Dynamically manage on-page SEO, meta keywords, OpenGraph, and live Blog/Site JSON-LD
+  usePageSeo(seoView, {
+    activeBlogSlug,
+    activeBlogPost,
+    blogPosts,
+  });
 
   useEffect(() => {
     const cleanup = initSmoothWheelScroll();
@@ -124,6 +153,7 @@ function AppContent() {
     const handlePopState = () => {
       const target = pathToView(window.location.pathname);
       setActiveBlogSlug(extractBlogSlug(window.location.pathname));
+      setSeoView(target);
       if (target === 'pricing') {
         setCurrentView('home');
         setTimeout(() => smoothScrollToId('pricing-section', 96, 950), 120);
@@ -148,6 +178,7 @@ function AppContent() {
 
   const handleNavigate = (view: NavView) => {
     const nextPath = viewToPath(view);
+    setSeoView(view);
     if (view === 'blog') {
       setActiveBlogSlug(null);
     }
@@ -178,6 +209,7 @@ function AppContent() {
   };
 
   const handleSelectBlogSlug = (slug: string | null) => {
+    setSeoView('blog');
     setActiveBlogSlug(slug);
     if (typeof window !== 'undefined') {
       const nextPath = slug ? `/blog/${encodeURIComponent(slug)}` : '/blog';
@@ -238,6 +270,7 @@ function AppContent() {
                   onOpenTrialModal={() => setIsTrialModalOpen(true)}
                   initialSlug={activeBlogSlug}
                   onSelectSlug={handleSelectBlogSlug}
+                  onPostsLoaded={setBlogPosts}
                 />
               )}
 

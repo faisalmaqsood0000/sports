@@ -25,6 +25,7 @@ interface BlogViewProps {
   onOpenTrialModal: () => void;
   initialSlug?: string | null;
   onSelectSlug?: (slug: string | null) => void;
+  onPostsLoaded?: (posts: BlogPost[]) => void;
 }
 
 const BLOG_CATEGORIES = [
@@ -57,6 +58,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
   onOpenTrialModal,
   initialSlug = null,
   onSelectSlug,
+  onPostsLoaded,
 }) => {
   const [posts, setPosts] = useState<BlogPost[]>(INITIAL_BLOG_POSTS);
   const [isLoading, setIsLoading] = useState(true);
@@ -79,6 +81,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
           const data = (await res.json()) as { posts?: BlogPost[] };
           if (active && Array.isArray(data.posts) && data.posts.length > 0) {
             setPosts(data.posts);
+            onPostsLoaded?.(data.posts);
           }
         }
       } catch {
@@ -353,9 +356,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
               <h3 className="text-lg font-bold text-white mb-5">More British Sports Coverage</h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 {relatedPosts.map((rel) => (
-                  <button
+                  <a
                     key={rel.id}
-                    onClick={() => handleOpenPost(rel.slug)}
+                    href={`/blog/${encodeURIComponent(rel.slug)}`}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                      e.preventDefault();
+                      handleOpenPost(rel.slug);
+                    }}
                     className="group text-left rounded-xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-blue-500/50 transition-all flex flex-col"
                   >
                     <div className="aspect-[16/10] w-full overflow-hidden bg-slate-950">
@@ -382,7 +390,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                         {rel.readingTimeMinutes} min read
                       </span>
                     </div>
-                  </button>
+                  </a>
                 ))}
               </div>
             </section>
@@ -468,12 +476,12 @@ export const BlogView: React.FC<BlogViewProps> = ({
         ) : (
           <>
             {featuredPost && (
-              <div
-                onClick={() => handleOpenPost(featuredPost.slug)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleOpenPost(featuredPost.slug);
+              <a
+                href={`/blog/${encodeURIComponent(featuredPost.slug)}`}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  handleOpenPost(featuredPost.slug);
                 }}
                 className="group cursor-pointer rounded-2xl overflow-hidden bg-slate-900/90 border border-slate-800 hover:border-blue-500/60 transition-all grid grid-cols-1 lg:grid-cols-12 shadow-xl"
               >
@@ -526,7 +534,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     </span>
                   </div>
                 </div>
-              </div>
+              </a>
             )}
 
             {gridPosts.length > 0 && (
@@ -534,59 +542,63 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 {gridPosts.map((post) => (
                   <article
                     key={post.id}
-                    onClick={() => handleOpenPost(post.slug)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') handleOpenPost(post.slug);
-                    }}
-                    className="group cursor-pointer rounded-2xl overflow-hidden bg-slate-900/90 border border-slate-800 hover:border-blue-500/50 transition-all flex flex-col shadow-lg"
+                    className="group rounded-2xl overflow-hidden bg-slate-900/90 border border-slate-800 hover:border-blue-500/50 transition-all flex flex-col shadow-lg"
                   >
-                    <div className="aspect-[16/10] w-full relative overflow-hidden bg-slate-950">
-                      <img
-                        src={post.imageUrl}
-                        alt={post.imageAlt}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = FALLBACK_STADIUM_IMAGE;
-                        }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute top-3 left-3">
-                        <span className="px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-950/85 backdrop-blur text-blue-300 border border-white/10">
-                          {post.category}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                      <div className="space-y-2.5">
-                        <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-blue-300 transition-colors leading-snug line-clamp-2">
-                          {post.title}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-slate-400 leading-relaxed line-clamp-3">
-                          {post.excerpt}
-                        </p>
-                      </div>
-
-                      <div className="space-y-2.5 pt-3 border-t border-slate-800/80">
-                        <div className="flex items-center gap-1.5 text-[11px] text-amber-300/90 font-medium truncate">
-                          <Tag className="w-3 h-3 shrink-0" />
-                          <span className="truncate">{post.targetKeyword}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs text-slate-400">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                            {formatBlogDate(post.publishedAt)}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-blue-400 font-semibold">
-                            <span>{post.readingTimeMinutes}m read</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
+                    <a
+                      href={`/blog/${encodeURIComponent(post.slug)}`}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        handleOpenPost(post.slug);
+                      }}
+                      className="flex flex-col flex-1 cursor-pointer"
+                    >
+                      <div className="aspect-[16/10] w-full relative overflow-hidden bg-slate-950">
+                        <img
+                          src={post.imageUrl}
+                          alt={post.imageAlt}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = FALLBACK_STADIUM_IMAGE;
+                          }}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                        <div className="absolute top-3 left-3">
+                          <span className="px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-950/85 backdrop-blur text-blue-300 border border-white/10">
+                            {post.category}
                           </span>
                         </div>
                       </div>
-                    </div>
+
+                      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div className="space-y-2.5">
+                          <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-blue-300 transition-colors leading-snug line-clamp-2">
+                            {post.title}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-slate-400 leading-relaxed line-clamp-3">
+                            {post.excerpt}
+                          </p>
+                        </div>
+
+                        <div className="space-y-2.5 pt-3 border-t border-slate-800/80">
+                          <div className="flex items-center gap-1.5 text-[11px] text-amber-300/90 font-medium truncate">
+                            <Tag className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{post.targetKeyword}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs text-slate-400">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                              {formatBlogDate(post.publishedAt)}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-blue-400 font-semibold">
+                              <span>{post.readingTimeMinutes}m read</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </a>
                   </article>
                 ))}
               </div>
