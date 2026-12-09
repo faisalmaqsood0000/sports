@@ -10,6 +10,7 @@ import { ChannelListView } from './views/ChannelListView';
 import { DevicesView } from './views/DevicesView';
 import { GuideView } from './views/GuideView';
 import { BlogView } from './views/BlogView';
+import { AdminView } from './views/AdminView';
 import { ContactView } from './views/ContactView';
 import { CurrencyCode, Plan, CONTACT_INFO } from './data/pricing';
 import { MessageCircle, Send } from 'lucide-react';
@@ -50,6 +51,8 @@ const pathToView = (pathname: string): NavView => {
       return 'faq';
     case '/contact':
       return 'contact';
+    case '/admin':
+      return 'admin';
     default:
       return 'home';
   }
@@ -71,6 +74,8 @@ const viewToPath = (view: NavView): string => {
       return '/faq';
     case 'contact':
       return '/contact';
+    case 'admin':
+      return '/admin';
     case 'home':
     default:
       return '/';
@@ -86,6 +91,7 @@ const VIEW_LABELS: Record<NavView, string> = {
   blog: 'British Sports Blog',
   faq: 'FAQ Section',
   contact: 'Contact Support Page',
+  admin: 'Admin Panel',
 };
 
 function AppContent() {
@@ -232,6 +238,17 @@ function AppContent() {
                   onOpenTrialModal={() => setIsTrialModalOpen(true)}
                   initialSlug={activeBlogSlug}
                   onSelectSlug={handleSelectBlogSlug}
+                />
+              )}
+
+              {currentView === 'admin' && (
+                <AdminView
+                  onOpenBlogSlug={(slug) => {
+                    setCurrentView('blog');
+                    handleSelectBlogSlug(slug);
+                    smoothScrollToTop(450);
+                  }}
+                  onGoToPublicBlog={() => handleNavigate('blog')}
                 />
               )}
 

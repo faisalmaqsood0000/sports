@@ -171,10 +171,28 @@ export const usePageSeo = (view: NavView) => {
           },
         };
         break;
+
+      case 'admin':
+        title = 'Admin Panel | British Sports IPTV';
+        description = 'Protected British Sports IPTV editorial and auto-blogging admin panel.';
+        path = '/admin';
+        pageSchema = null;
+        break;
     }
 
     // Update Document Title
     document.title = title;
+
+    // Prevent indexing of /admin while allowing public routes to be indexed
+    const metaRobots = document.querySelector('meta[name="robots"]');
+    if (metaRobots) {
+      metaRobots.setAttribute(
+        'content',
+        view === 'admin'
+          ? 'noindex, nofollow'
+          : 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+      );
+    }
 
     // Update Meta Description
     let metaDesc = document.querySelector('meta[name="description"]');

@@ -15,6 +15,19 @@ import {
   syncSchedulerTimer,
   updateAutoBlogScheduler,
 } from './server/blogEngine';
+import {
+  checkLoginRateLimit,
+  claimInitialAdminPasscode,
+  clearFailedLogins,
+  extractBearerToken,
+  getAdminAuthStatus,
+  issueAdminToken,
+  recordFailedLogin,
+  requireAdminAuth,
+  revokeAdminToken,
+  verifyAdminPasscode,
+  verifyAdminToken,
+} from './server/adminAuth';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -39,10 +52,83 @@ async function startServer() {
   });
 
   // =========================================================================
-  // British Sports Auto-Blogging & Keyword Upload Studio API
+  // Admin Authentication Endpoints (Server-Verified Bearer Sessions)
+  // =========================================================================
+  app.get('/api/admin/status', (req: Request, res: Response) => {
+    const status = getAdminAuthStatus();
+    const token = extractBearerToken(req);
+    const authenticated = verifyAdminToken(token) !== null;
+    res.status(200).json({
+      configured: status.configured,
+      source: status.source,
+      authenticated,
+    });
+  });
+
+  app.post('/api/admin/setup', (req: Request, res: Response) => {
+    const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
+    const result = claimInitialAdminPasscode(passcode);
+    if (!result.ok || !result.token) {
+      res.status(400).json({ error: result.error || 'Unable to set up admin password.' });
+      return;
+    }
+    res.status(200).json({
+      authenticated: true,
+      token: result.token,
+      dashboard: getBlogDashboard(),
+    });
+  });
+
+  app.post('/api/admin/login', (req: Request, res: Response) => {
+    const clientIp = req.ip || 'unknown';
+    const rate = checkLoginRateLimit(clientIp);
+    if (!rate.allowed) {
+      res.status(429).json({
+        error: `Too many failed login attempts. Please try again in ${rate.retryAfterSec || 60} seconds.`,
+      });
+      return;
+    }
+
+    const status = getAdminAuthStatus();
+    if (!status.configured) {
+      res.status(400).json({
+        error: 'Admin password has not been set yet. Complete the first-time setup form.',
+      });
+      return;
+    }
+
+    const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
+    if (!verifyAdminPasscode(passcode)) {
+      recordFailedLogin(clientIp);
+      res.status(401).json({ error: 'Incorrect admin password.' });
+      return;
+    }
+
+    clearFailedLogins(clientIp);
+    const token = issueAdminToken();
+    res.status(200).json({
+      authenticated: true,
+      token,
+      dashboard: getBlogDashboard(),
+    });
+  });
+
+  app.post('/api/admin/logout', (req: Request, res: Response) => {
+    const token = extractBearerToken(req);
+    revokeAdminToken(token);
+    res.status(200).json({ authenticated: false });
+  });
+
+  app.get('/api/admin/dashboard', requireAdminAuth, (_req: Request, res: Response) => {
+    res.status(200).json(getBlogDashboard());
+  });
+
+  // =========================================================================
+  // Public Read-Only Blog Endpoints
   // =========================================================================
   app.get('/api/blogs', (_req: Request, res: Response) => {
-    res.status(200).json(getBlogDashboard());
+    const dashboard = getBlogDashboard();
+    res.status(200).json({ posts: dashboard.posts });
   });
 
   app.get('/api/blogs/:slug', (req: Request, res: Response) => {
@@ -54,7 +140,10 @@ async function startServer() {
     res.status(200).json({ post });
   });
 
-  app.delete('/api/blogs/:id', (req: Request, res: Response) => {
+  // =========================================================================
+  // Admin-Locked Auto-Blogging & Keyword Upload API Endpoints
+  // =========================================================================
+  app.delete('/api/blogs/:id', requireAdminAuth, (req: Request, res: Response) => {
     const deleted = deleteBlogById(req.params.id);
     if (!deleted) {
       res.status(404).json({ error: 'Blog article not found' });
@@ -63,7 +152,7 @@ async function startServer() {
     res.status(200).json({ deleted: true, dashboard: getBlogDashboard() });
   });
 
-  app.post('/api/blogs/upload-keywords', async (req: Request, res: Response) => {
+  app.post('/api/blogs/upload-keywords', requireAdminAuth, async (req: Request, res: Response) => {
     try {
       const filename = typeof req.body?.filename === 'string' ? req.body.filename : 'keywords.txt';
       const content = typeof req.body?.content === 'string' ? req.body.content : '';
@@ -98,7 +187,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/blogs/publish-topic', async (req: Request, res: Response) => {
+  app.post('/api/blogs/publish-topic', requireAdminAuth, async (req: Request, res: Response) => {
     try {
       const body = req.body || {};
       const post = await generateAndPublishArticle({
@@ -123,7 +212,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/blogs/auto-publish', async (req: Request, res: Response) => {
+  app.post('/api/blogs/auto-publish', requireAdminAuth, async (req: Request, res: Response) => {
     try {
       const count = Math.min(Math.max(1, Number(req.body?.count) || 1), 3);
       const useKeywordQueue = req.body?.useKeywordQueue !== false;
@@ -149,7 +238,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/blogs/scheduler', (req: Request, res: Response) => {
+  app.post('/api/blogs/scheduler', requireAdminAuth, (req: Request, res: Response) => {
     const enabled = Boolean(req.body?.enabled);
     const intervalMinutes = Number(req.body?.intervalMinutes) || 60;
     const scheduler = updateAutoBlogScheduler(enabled, intervalMinutes);
@@ -159,7 +248,7 @@ async function startServer() {
     });
   });
 
-  app.delete('/api/blogs/queue/:topicId', (req: Request, res: Response) => {
+  app.delete('/api/blogs/queue/:topicId', requireAdminAuth, (req: Request, res: Response) => {
     const deleted = deleteQueuedTopic(req.params.topicId);
     res.status(200).json({
       deleted,

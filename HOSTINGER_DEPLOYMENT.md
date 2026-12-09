@@ -49,7 +49,8 @@ Configure environment variables in the Hostinger dashboard (never upload private
 | `PORT` | Runtime | Server-side | Auto-injected by Hostinger | Express binds to `0.0.0.0` using `process.env.PORT` (local fallback `3000`). |
 | `NODE_ENV` | Runtime | Server-side | Recommended (`production`) | `server.js` sets `process.env.NODE_ENV = 'production'` automatically. |
 | `APP_URL` | Runtime | Server-side | Optional | Public deployment URL (works on custom domains, subdomains, or preview URLs). |
-| `GEMINI_API_KEY` | Runtime | **Private (Server-only)** | Optional | Enables AI Auto-Blogging & Keyword File Topic Extraction. Core website, Global Content Explorer, 6 languages, and pre-published British Sports blogs run without it. |
+| `ADMIN_PASSCODE` | Runtime | **Private (Server-only)** | **Recommended** | Locks the `/admin` Auto-Blogging & Keyword Upload Panel and all write API routes. If unset on first run, `/admin` shows a one-time password setup screen. |
+| `GEMINI_API_KEY` | Runtime | **Private (Server-only)** | Optional | Enables AI Auto-Blogging & Keyword File Topic Extraction inside `/admin`. Core website, Global Content Explorer, 9 languages, and pre-published British Sports blogs run without it. |
 
 No `VITE_*` build-time secrets are required or used in the frontend.
 
@@ -58,14 +59,16 @@ No `VITE_*` build-time secrets are required or used in the frontend.
 ## 4. Production Routes & API Endpoints
 
 - `GET /` — Serves `dist/index.html` (HTTP 200)
-- `GET /pricing`, `/channel-list`, `/devices`, `/iptv-guide`, `/blog`, `/blog/:slug`, `/faq`, `/contact` — SPA routes served via Express fallback (`dist/index.html`, HTTP 200)
+- `GET /pricing`, `/channel-list`, `/devices`, `/iptv-guide`, `/blog`, `/blog/:slug`, `/faq`, `/contact`, `/admin` — SPA routes served via Express fallback (`dist/index.html`, HTTP 200)
 - `GET /api/health` — Returns `{ "status": "ok", ... }` (HTTP 200)
-- `GET /api/blogs` — Returns published British Sports blogs, keyword topic queue, upload history, and Auto-Pilot scheduler state (HTTP 200)
-- `GET /api/blogs/:slug` — Returns an individual blog post by slug (HTTP 200 / 404)
-- `POST /api/blogs/upload-keywords` — Parses uploaded `.txt`/`.csv`/`.json` keyword files, extracts top British Sports topics via Gemini, and optionally auto-publishes immediately
-- `POST /api/blogs/publish-topic` — Publishes a selected topic with verified Wikimedia Commons sports photography
-- `POST /api/blogs/auto-publish` — Batch auto-publishes 1–3 British Sports articles
-- `POST /api/blogs/scheduler` — Configures Auto-Pilot publishing interval & ON/OFF status
-- `DELETE /api/blogs/:id` & `DELETE /api/blogs/queue/:topicId` — Removes auto-generated posts or queued topics
+- `GET /api/blogs` & `GET /api/blogs/:slug` — Public read-only published British Sports articles (HTTP 200)
+- `GET /api/admin/status`, `POST /api/admin/setup`, `POST /api/admin/login`, `POST /api/admin/logout` — Server-verified Admin Panel authentication (signed Bearer session token)
+- **Admin-Locked Endpoints (require `Authorization: Bearer <token>`, return HTTP 401 when unauthenticated):**
+  - `GET /api/admin/dashboard` — Full blog, keyword queue, upload history & scheduler dashboard
+  - `POST /api/blogs/upload-keywords` — Parses uploaded `.txt`/`.csv`/`.json` keyword files, extracts best British Sports topics, and optionally auto-publishes immediately
+  - `POST /api/blogs/publish-topic` — Publishes a selected topic with verified Wikimedia Commons sports photography
+  - `POST /api/blogs/auto-publish` — Batch auto-publishes 1–3 British Sports articles
+  - `POST /api/blogs/scheduler` — Configures Auto-Pilot publishing interval & ON/OFF status
+  - `DELETE /api/blogs/:id` & `DELETE /api/blogs/queue/:topicId` — Removes auto-generated posts or queued topics
 - `ALL /api/*` (unknown API routes) — Returns JSON `404` (`{ "error": "API endpoint not found" }`) instead of HTML
 - Static assets under `/assets/*`, `/data/catalog/*`, `/favicon.svg`, and `/src/assets/images/*` — Served directly from `dist/`

@@ -176,7 +176,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenTrialModal }) 
             <span>·</span>
             <button onClick={() => onNavigate('contact')} className="hover:text-slate-300">{t.footer.support}</button>
             <span>·</span>
-            <span className="text-slate-600">High-Bitrate 4K Stream Network</span>
+            <button
+              onClick={() => onNavigate('admin')}
+              className="inline-flex items-center gap-1 hover:text-slate-300 transition-colors"
+            >
+              <Lock className="w-3 h-3" />
+              <span>Admin</span>
+            </button>
           </div>
         </div>
       </div>

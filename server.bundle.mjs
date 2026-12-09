@@ -1,9 +1,9 @@
 // server.ts
 import "dotenv/config";
 import express from "express";
-import fs2 from "fs";
+import fs3 from "fs";
 import http from "http";
-import path2 from "path";
+import path3 from "path";
 import { fileURLToPath } from "url";
 
 // server/blogEngine.ts
@@ -1018,9 +1018,213 @@ function syncSchedulerTimer() {
   }, intervalMs);
 }
 
+// server/adminAuth.ts
+import crypto from "crypto";
+import fs2 from "fs";
+import path2 from "path";
+var DATA_DIR2 = path2.resolve(process.cwd(), "data");
+var AUTH_STORE_PATH = path2.join(DATA_DIR2, "admin-auth.json");
+var SESSION_SIGNING_SECRET = (process.env.ADMIN_SESSION_SECRET || "").trim() || crypto.randomBytes(32).toString("hex");
+var TOKEN_TTL_SECONDS = 60 * 60 * 12;
+var revokedTokens = /* @__PURE__ */ new Map();
+var loginAttempts = /* @__PURE__ */ new Map();
+var MAX_LOGIN_ATTEMPTS = 10;
+var RATE_LIMIT_WINDOW_MS = 15 * 60 * 1e3;
+function cleanupExpiredState() {
+  const nowSec = Math.floor(Date.now() / 1e3);
+  for (const [jti, exp] of revokedTokens.entries()) {
+    if (exp <= nowSec) revokedTokens.delete(jti);
+  }
+  const nowMs = Date.now();
+  for (const [ip, record] of loginAttempts.entries()) {
+    if (record.resetAt <= nowMs) loginAttempts.delete(ip);
+  }
+}
+function getEnvPasscode() {
+  return (process.env.ADMIN_PASSCODE || "").trim();
+}
+function readStoredCredential() {
+  try {
+    if (!fs2.existsSync(AUTH_STORE_PATH)) return null;
+    const raw = fs2.readFileSync(AUTH_STORE_PATH, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.salt === "string" && typeof parsed.hash === "string" && parsed.salt.length >= 16 && parsed.hash.length >= 64) {
+      return {
+        salt: parsed.salt,
+        hash: parsed.hash,
+        createdAt: typeof parsed.createdAt === "string" ? parsed.createdAt : (/* @__PURE__ */ new Date()).toISOString()
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+function saveStoredCredential(passcode) {
+  if (!fs2.existsSync(DATA_DIR2)) {
+    fs2.mkdirSync(DATA_DIR2, { recursive: true });
+  }
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(passcode, salt, 64).toString("hex");
+  const record = {
+    salt,
+    hash,
+    createdAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  fs2.writeFileSync(AUTH_STORE_PATH, JSON.stringify(record, null, 2), { encoding: "utf8", mode: 384 });
+  return record;
+}
+function verifyAgainstEnvPasscode(submitted, envPasscode) {
+  const a = crypto.createHash("sha256").update(submitted).digest();
+  const b = crypto.createHash("sha256").update(envPasscode).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+function verifyAgainstStoredCredential(submitted, stored) {
+  const derived = crypto.scryptSync(submitted, stored.salt, 64);
+  const expected = Buffer.from(stored.hash, "hex");
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+function getAdminAuthStatus() {
+  if (getEnvPasscode()) {
+    return { configured: true, source: "env" };
+  }
+  if (readStoredCredential()) {
+    return { configured: true, source: "claimed" };
+  }
+  return { configured: false, source: "unset" };
+}
+function claimInitialAdminPasscode(passcode) {
+  const status = getAdminAuthStatus();
+  if (status.configured) {
+    return {
+      ok: false,
+      error: "Admin password is already configured. Please sign in with your admin password."
+    };
+  }
+  const trimmed = passcode.trim();
+  if (trimmed.length < 8 || trimmed.length > 128) {
+    return {
+      ok: false,
+      error: "Admin password must be between 8 and 128 characters."
+    };
+  }
+  saveStoredCredential(trimmed);
+  return {
+    ok: true,
+    token: issueAdminToken()
+  };
+}
+function checkLoginRateLimit(ip) {
+  cleanupExpiredState();
+  const rec = loginAttempts.get(ip);
+  if (!rec) return { allowed: true };
+  if (rec.count >= MAX_LOGIN_ATTEMPTS && rec.resetAt > Date.now()) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.ceil((rec.resetAt - Date.now()) / 1e3)
+    };
+  }
+  return { allowed: true };
+}
+function recordFailedLogin(ip) {
+  const now = Date.now();
+  const existing = loginAttempts.get(ip);
+  if (!existing || existing.resetAt <= now) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+  } else {
+    existing.count += 1;
+  }
+}
+function clearFailedLogins(ip) {
+  loginAttempts.delete(ip);
+}
+function verifyAdminPasscode(submitted) {
+  const trimmed = (submitted || "").trim();
+  if (!trimmed) return false;
+  const envPasscode = getEnvPasscode();
+  if (envPasscode) {
+    return verifyAgainstEnvPasscode(trimmed, envPasscode);
+  }
+  const stored = readStoredCredential();
+  if (!stored) return false;
+  return verifyAgainstStoredCredential(trimmed, stored);
+}
+function base64UrlEncode(input) {
+  return Buffer.from(input).toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function base64UrlDecode(input) {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/");
+  const padLen = (4 - padded.length % 4) % 4;
+  return Buffer.from(padded + "=".repeat(padLen), "base64").toString("utf8");
+}
+function issueAdminToken() {
+  const nowSec = Math.floor(Date.now() / 1e3);
+  const payload = {
+    sub: "admin",
+    jti: crypto.randomBytes(16).toString("hex"),
+    iat: nowSec,
+    exp: nowSec + TOKEN_TTL_SECONDS
+  };
+  const encodedPayload = base64UrlEncode(JSON.stringify(payload));
+  const sig = crypto.createHmac("sha256", SESSION_SIGNING_SECRET).update(encodedPayload).digest();
+  return `${encodedPayload}.${base64UrlEncode(sig)}`;
+}
+function verifyAdminToken(token) {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encodedPayload, encodedSig] = parts;
+  const expectedSig = base64UrlEncode(
+    crypto.createHmac("sha256", SESSION_SIGNING_SECRET).update(encodedPayload).digest()
+  );
+  const a = Buffer.from(encodedSig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return null;
+  }
+  try {
+    const payload = JSON.parse(base64UrlDecode(encodedPayload));
+    const nowSec = Math.floor(Date.now() / 1e3);
+    if (payload.sub !== "admin" || typeof payload.jti !== "string" || typeof payload.exp !== "number" || payload.exp <= nowSec) {
+      return null;
+    }
+    if (revokedTokens.has(payload.jti)) {
+      return null;
+    }
+    return payload;
+  } catch {
+    return null;
+  }
+}
+function revokeAdminToken(token) {
+  const payload = verifyAdminToken(token);
+  if (payload) {
+    revokedTokens.set(payload.jti, payload.exp);
+  }
+}
+function extractBearerToken(req) {
+  const header = req.headers.authorization;
+  if (!header || typeof header !== "string") return null;
+  if (!header.startsWith("Bearer ")) return null;
+  return header.slice("Bearer ".length).trim() || null;
+}
+function requireAdminAuth(req, res, next) {
+  cleanupExpiredState();
+  const token = extractBearerToken(req);
+  const payload = verifyAdminToken(token);
+  if (!payload) {
+    res.status(401).json({
+      error: "Admin authentication required. Please sign in to the Admin Panel."
+    });
+    return;
+  }
+  next();
+}
+
 // server.ts
 var __filename = fileURLToPath(import.meta.url);
-var __dirname = path2.dirname(__filename);
+var __dirname = path3.dirname(__filename);
 async function startServer() {
   const app = express();
   const isProduction = process.env.NODE_ENV === "production";
@@ -1036,8 +1240,70 @@ async function startServer() {
       uptimeSeconds: Math.floor(process.uptime())
     });
   });
-  app.get("/api/blogs", (_req, res) => {
+  app.get("/api/admin/status", (req, res) => {
+    const status = getAdminAuthStatus();
+    const token = extractBearerToken(req);
+    const authenticated = verifyAdminToken(token) !== null;
+    res.status(200).json({
+      configured: status.configured,
+      source: status.source,
+      authenticated
+    });
+  });
+  app.post("/api/admin/setup", (req, res) => {
+    const passcode = typeof req.body?.passcode === "string" ? req.body.passcode : "";
+    const result = claimInitialAdminPasscode(passcode);
+    if (!result.ok || !result.token) {
+      res.status(400).json({ error: result.error || "Unable to set up admin password." });
+      return;
+    }
+    res.status(200).json({
+      authenticated: true,
+      token: result.token,
+      dashboard: getBlogDashboard()
+    });
+  });
+  app.post("/api/admin/login", (req, res) => {
+    const clientIp = req.ip || "unknown";
+    const rate = checkLoginRateLimit(clientIp);
+    if (!rate.allowed) {
+      res.status(429).json({
+        error: `Too many failed login attempts. Please try again in ${rate.retryAfterSec || 60} seconds.`
+      });
+      return;
+    }
+    const status = getAdminAuthStatus();
+    if (!status.configured) {
+      res.status(400).json({
+        error: "Admin password has not been set yet. Complete the first-time setup form."
+      });
+      return;
+    }
+    const passcode = typeof req.body?.passcode === "string" ? req.body.passcode : "";
+    if (!verifyAdminPasscode(passcode)) {
+      recordFailedLogin(clientIp);
+      res.status(401).json({ error: "Incorrect admin password." });
+      return;
+    }
+    clearFailedLogins(clientIp);
+    const token = issueAdminToken();
+    res.status(200).json({
+      authenticated: true,
+      token,
+      dashboard: getBlogDashboard()
+    });
+  });
+  app.post("/api/admin/logout", (req, res) => {
+    const token = extractBearerToken(req);
+    revokeAdminToken(token);
+    res.status(200).json({ authenticated: false });
+  });
+  app.get("/api/admin/dashboard", requireAdminAuth, (_req, res) => {
     res.status(200).json(getBlogDashboard());
+  });
+  app.get("/api/blogs", (_req, res) => {
+    const dashboard = getBlogDashboard();
+    res.status(200).json({ posts: dashboard.posts });
   });
   app.get("/api/blogs/:slug", (req, res) => {
     const post = getBlogBySlug(req.params.slug);
@@ -1047,7 +1313,7 @@ async function startServer() {
     }
     res.status(200).json({ post });
   });
-  app.delete("/api/blogs/:id", (req, res) => {
+  app.delete("/api/blogs/:id", requireAdminAuth, (req, res) => {
     const deleted = deleteBlogById(req.params.id);
     if (!deleted) {
       res.status(404).json({ error: "Blog article not found" });
@@ -1055,7 +1321,7 @@ async function startServer() {
     }
     res.status(200).json({ deleted: true, dashboard: getBlogDashboard() });
   });
-  app.post("/api/blogs/upload-keywords", async (req, res) => {
+  app.post("/api/blogs/upload-keywords", requireAdminAuth, async (req, res) => {
     try {
       const filename = typeof req.body?.filename === "string" ? req.body.filename : "keywords.txt";
       const content = typeof req.body?.content === "string" ? req.body.content : "";
@@ -1085,7 +1351,7 @@ async function startServer() {
       res.status(500).json({ error: message });
     }
   });
-  app.post("/api/blogs/publish-topic", async (req, res) => {
+  app.post("/api/blogs/publish-topic", requireAdminAuth, async (req, res) => {
     try {
       const body = req.body || {};
       const post = await generateAndPublishArticle({
@@ -1108,7 +1374,7 @@ async function startServer() {
       res.status(500).json({ error: message });
     }
   });
-  app.post("/api/blogs/auto-publish", async (req, res) => {
+  app.post("/api/blogs/auto-publish", requireAdminAuth, async (req, res) => {
     try {
       const count = Math.min(Math.max(1, Number(req.body?.count) || 1), 3);
       const useKeywordQueue = req.body?.useKeywordQueue !== false;
@@ -1131,7 +1397,7 @@ async function startServer() {
       res.status(500).json({ error: message });
     }
   });
-  app.post("/api/blogs/scheduler", (req, res) => {
+  app.post("/api/blogs/scheduler", requireAdminAuth, (req, res) => {
     const enabled = Boolean(req.body?.enabled);
     const intervalMinutes = Number(req.body?.intervalMinutes) || 60;
     const scheduler = updateAutoBlogScheduler(enabled, intervalMinutes);
@@ -1140,7 +1406,7 @@ async function startServer() {
       dashboard: getBlogDashboard()
     });
   });
-  app.delete("/api/blogs/queue/:topicId", (req, res) => {
+  app.delete("/api/blogs/queue/:topicId", requireAdminAuth, (req, res) => {
     const deleted = deleteQueuedTopic(req.params.topicId);
     res.status(200).json({
       deleted,
@@ -1158,13 +1424,13 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const cwdDist = path2.resolve(process.cwd(), "dist");
-    const localDist = path2.resolve(__dirname, "dist");
-    const distDir = fs2.existsSync(path2.join(cwdDist, "index.html")) ? cwdDist : localDist;
-    const indexHtmlPath = path2.join(distDir, "index.html");
+    const cwdDist = path3.resolve(process.cwd(), "dist");
+    const localDist = path3.resolve(__dirname, "dist");
+    const distDir = fs3.existsSync(path3.join(cwdDist, "index.html")) ? cwdDist : localDist;
+    const indexHtmlPath = path3.join(distDir, "index.html");
     app.use(
       "/assets",
-      express.static(path2.join(distDir, "assets"), {
+      express.static(path3.join(distDir, "assets"), {
         maxAge: "30d",
         immutable: true
       })
@@ -1181,7 +1447,7 @@ async function startServer() {
         res.status(404).type("text/plain").send("Not Found");
         return;
       }
-      if (!fs2.existsSync(indexHtmlPath)) {
+      if (!fs3.existsSync(indexHtmlPath)) {
         res.status(500).type("text/plain").send("Compiled frontend (dist/index.html) not found. Run npm run build.");
         return;
       }

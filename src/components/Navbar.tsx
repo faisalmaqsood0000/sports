@@ -5,7 +5,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { LANGUAGES, LanguageCode } from '../i18n/translations';
 import { buildWhatsAppLink } from '../utils/whatsapp';
 
-export type NavView = 'home' | 'pricing' | 'channels' | 'devices' | 'guide' | 'blog' | 'faq' | 'contact';
+export type NavView = 'home' | 'pricing' | 'channels' | 'devices' | 'guide' | 'blog' | 'faq' | 'contact' | 'admin';
 
 interface NavbarProps {
   currentView: NavView;
