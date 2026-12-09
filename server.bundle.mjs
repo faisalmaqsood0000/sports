@@ -1497,6 +1497,7 @@ function toAbsoluteUrl(origin, pathOrUrl) {
   return `${origin}${normalizedPath}`;
 }
 function buildOrganizationNode(origin) {
+  const logoUrl = `${origin}/logo.png`;
   return {
     "@type": "Organization",
     "@id": `${origin}/#organization`,
@@ -1504,8 +1505,14 @@ function buildOrganizationNode(origin) {
     url: `${origin}/`,
     logo: {
       "@type": "ImageObject",
-      url: `${origin}/favicon.svg`
+      "@id": `${origin}/#logo`,
+      url: logoUrl,
+      contentUrl: logoUrl,
+      width: 512,
+      height: 512,
+      caption: `${CONTACT_INFO.brandName} Logo`
     },
+    image: { "@id": `${origin}/#logo` },
     email: CONTACT_INFO.email,
     telephone: CONTACT_INFO.whatsappNumber,
     sameAs: [CONTACT_INFO.telegramUrl, CONTACT_INFO.whatsappUrl],
@@ -1567,10 +1574,16 @@ function buildProductNode(origin, canonicalUrl, description) {
     "@id": `${origin}/pricing#product`,
     name: "British Sports IPTV 4K Subscription",
     description,
-    image: `${origin}/src/assets/images/hero_premier_league_1792306503169.jpg`,
+    image: [
+      `${origin}/og/og-pricing.jpg`,
+      `${origin}/og-british-sports.jpg`,
+      `${origin}/og/og-devices.jpg`,
+      `${origin}/logo.png`
+    ],
     brand: {
       "@type": "Brand",
-      name: CONTACT_INFO.brandName
+      name: CONTACT_INFO.brandName,
+      logo: `${origin}/logo.png`
     },
     category: "Streaming Television Subscription",
     url: canonicalUrl,
@@ -1701,10 +1714,13 @@ function resolveSeoMetadata(params) {
   const posts = Array.isArray(params.posts) ? params.posts : [];
   const matchedPost = params.activePost || (rawKey === "blog-post" && blogSlug ? posts.find((p) => p.slug === blogSlug) || null : null);
   const pageKey = rawKey === "blog-post" && !matchedPost ? "blog" : rawKey;
-  const defaultHeroImage = `${origin}/src/assets/images/hero_premier_league_1792306503169.jpg`;
-  const devicesImage = `${origin}/src/assets/images/devices_streaming_setup_1792306504547.jpg`;
-  const sportsImage = `${origin}/src/assets/images/friends_sports_viewing_1792306503581.jpg`;
-  const guideImage = `${origin}/src/assets/images/family_movie_night_1792306504453.jpg`;
+  const logoUrl = `${origin}/logo.png`;
+  const defaultHeroImage = `${origin}/og-british-sports.jpg`;
+  const trialImage = `${origin}/og/og-trial.jpg`;
+  const pricingImage = `${origin}/og/og-pricing.jpg`;
+  const channelsImage = `${origin}/og/og-channels.jpg`;
+  const devicesImage = `${origin}/og/og-devices.jpg`;
+  const guideImage = `${origin}/og/og-guide.jpg`;
   const indexRobots = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1";
   const organizationNode = buildOrganizationNode(origin);
   const websiteNode = buildWebSiteNode(origin, htmlLang);
@@ -1719,8 +1735,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "website",
       ogLocale,
+      ogLogo: logoUrl,
       ogImage: defaultHeroImage,
       ogImageAlt: "British Sports IPTV",
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageType: "image/jpeg",
       jsonLd: null
     };
   }
@@ -1751,7 +1771,8 @@ function resolveSeoMetadata(params) {
         isPartOf: { "@id": `${origin}/#website` },
         primaryImageOfPage: {
           "@type": "ImageObject",
-          url: matchedPost.imageUrl
+          url: matchedPost.imageUrl || defaultHeroImage,
+          caption: matchedPost.imageAlt || matchedPost.title
         },
         datePublished: matchedPost.publishedAt,
         dateModified: matchedPost.publishedAt,
@@ -1777,8 +1798,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "article",
       ogLocale,
+      ogLogo: logoUrl,
       ogImage: matchedPost.imageUrl || defaultHeroImage,
       ogImageAlt: matchedPost.imageAlt || matchedPost.title,
+      ogImageWidth: matchedPost.imageUrl ? void 0 : 1200,
+      ogImageHeight: matchedPost.imageUrl ? void 0 : 630,
+      ogImageType: "image/jpeg",
       articleMeta: {
         publishedTime: matchedPost.publishedAt,
         modifiedTime: matchedPost.publishedAt,
@@ -1820,8 +1845,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "website",
       ogLocale,
+      ogLogo: logoUrl,
       ogImage: featuredImage,
       ogImageAlt: posts[0]?.imageAlt || "British Sports IPTV Editorial Blog",
+      ogImageWidth: posts[0]?.imageUrl ? void 0 : 1200,
+      ogImageHeight: posts[0]?.imageUrl ? void 0 : 630,
+      ogImageType: "image/jpeg",
       jsonLd: {
         "@context": "https://schema.org",
         "@graph": [
@@ -1834,6 +1863,10 @@ function resolveSeoMetadata(params) {
             name: title2,
             description: description2,
             isPartOf: { "@id": `${origin}/#website` },
+            primaryImageOfPage: {
+              "@type": "ImageObject",
+              url: featuredImage
+            },
             dateModified: latestPublishedAt,
             breadcrumb: { "@id": `${canonicalUrl2}#breadcrumb` },
             inLanguage: htmlLang
@@ -1848,6 +1881,7 @@ function resolveSeoMetadata(params) {
             url: canonicalUrl2,
             name: "British Sports IPTV Editorial Blog",
             description: description2,
+            image: featuredImage,
             publisher: { "@id": `${origin}/#organization` },
             inLanguage: htmlLang,
             blogPost: posts.slice(0, 30).map((post) => buildBlogPostingNode(origin, post, false))
@@ -1879,8 +1913,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "website",
       ogLocale,
-      ogImage: sportsImage,
+      ogLogo: logoUrl,
+      ogImage: pricingImage,
       ogImageAlt: "British Sports IPTV 4K Subscription Plans",
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageType: "image/jpeg",
       jsonLd: {
         "@context": "https://schema.org",
         "@graph": [
@@ -1893,6 +1931,12 @@ function resolveSeoMetadata(params) {
             name: title2,
             description: description2,
             isPartOf: { "@id": `${origin}/#website` },
+            primaryImageOfPage: {
+              "@type": "ImageObject",
+              url: pricingImage,
+              width: 1200,
+              height: 630
+            },
             breadcrumb: { "@id": `${canonicalUrl2}#breadcrumb` },
             inLanguage: htmlLang
           },
@@ -1936,8 +1980,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "website",
       ogLocale,
-      ogImage: sportsImage,
+      ogLogo: logoUrl,
+      ogImage: channelsImage,
       ogImageAlt: "British Sports IPTV 20,000+ Channel List",
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageType: "image/jpeg",
       jsonLd: {
         "@context": "https://schema.org",
         "@graph": [
@@ -1950,6 +1998,12 @@ function resolveSeoMetadata(params) {
             name: title2,
             description: description2,
             isPartOf: { "@id": `${origin}/#website` },
+            primaryImageOfPage: {
+              "@type": "ImageObject",
+              url: channelsImage,
+              width: 1200,
+              height: 630
+            },
             breadcrumb: { "@id": `${canonicalUrl2}#breadcrumb` },
             inLanguage: htmlLang
           },
@@ -1996,8 +2050,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "website",
       ogLocale,
+      ogLogo: logoUrl,
       ogImage: devicesImage,
       ogImageAlt: "British Sports IPTV Compatible Streaming Devices",
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageType: "image/jpeg",
       jsonLd: {
         "@context": "https://schema.org",
         "@graph": [
@@ -2010,6 +2068,12 @@ function resolveSeoMetadata(params) {
             name: title2,
             description: description2,
             isPartOf: { "@id": `${origin}/#website` },
+            primaryImageOfPage: {
+              "@type": "ImageObject",
+              url: devicesImage,
+              width: 1200,
+              height: 630
+            },
             breadcrumb: { "@id": `${canonicalUrl2}#breadcrumb` },
             inLanguage: htmlLang
           },
@@ -2022,7 +2086,12 @@ function resolveSeoMetadata(params) {
             "@id": `${canonicalUrl2}#howto`,
             name: "How to Install British Sports IPTV on Firestick, Smart TV, and Android",
             description: description2,
-            image: devicesImage,
+            image: {
+              "@type": "ImageObject",
+              url: devicesImage,
+              width: 1200,
+              height: 630
+            },
             totalTime: "PT3M",
             step: [
               {
@@ -2072,8 +2141,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "article",
       ogLocale,
+      ogLogo: logoUrl,
       ogImage: guideImage,
       ogImageAlt: "British Sports IPTV Streaming Optimization Guide",
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageType: "image/jpeg",
       jsonLd: {
         "@context": "https://schema.org",
         "@graph": [
@@ -2086,6 +2159,12 @@ function resolveSeoMetadata(params) {
             name: title2,
             description: description2,
             isPartOf: { "@id": `${origin}/#website` },
+            primaryImageOfPage: {
+              "@type": "ImageObject",
+              url: guideImage,
+              width: 1200,
+              height: 630
+            },
             breadcrumb: { "@id": `${canonicalUrl2}#breadcrumb` },
             inLanguage: htmlLang
           },
@@ -2098,7 +2177,12 @@ function resolveSeoMetadata(params) {
             "@id": `${canonicalUrl2}#article`,
             headline: "Complete UK IPTV Guide: Xtream Codes, 7-Day EPG & Zero-Buffering 4K Setup",
             description: description2,
-            image: guideImage,
+            image: {
+              "@type": "ImageObject",
+              url: guideImage,
+              width: 1200,
+              height: 630
+            },
             author: { "@id": `${origin}/#organization` },
             publisher: { "@id": `${origin}/#organization` },
             mainEntityOfPage: { "@id": canonicalUrl2 },
@@ -2136,8 +2220,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "website",
       ogLocale,
-      ogImage: defaultHeroImage,
+      ogLogo: logoUrl,
+      ogImage: trialImage,
       ogImageAlt: "Free IPTV Trial UK \u2013 6-Hour 4K Sports & Live UK TV Test Pass",
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageType: "image/jpeg",
       jsonLd: {
         "@context": "https://schema.org",
         "@graph": [
@@ -2152,7 +2240,9 @@ function resolveSeoMetadata(params) {
             isPartOf: { "@id": `${origin}/#website` },
             primaryImageOfPage: {
               "@type": "ImageObject",
-              url: defaultHeroImage
+              url: trialImage,
+              width: 1200,
+              height: 630
             },
             breadcrumb: { "@id": `${canonicalUrl2}#breadcrumb` },
             inLanguage: htmlLang
@@ -2167,6 +2257,7 @@ function resolveSeoMetadata(params) {
             name: "Free 6-Hour UK IPTV Trial Pass",
             serviceType: "4K Live Sports & UK IPTV Free Trial",
             description: description2,
+            image: trialImage,
             provider: { "@id": `${origin}/#organization` },
             areaServed: {
               "@type": "Country",
@@ -2187,7 +2278,12 @@ function resolveSeoMetadata(params) {
             "@id": `${canonicalUrl2}#howto`,
             name: "How to Start Your Free IPTV Trial UK in Under 3 Minutes",
             description: "Activate a 6-hour free UK IPTV test line on Firestick, Samsung/LG Smart TV, Android TV, or Apple TV with zero credit card.",
-            image: devicesImage,
+            image: {
+              "@type": "ImageObject",
+              url: devicesImage,
+              width: 1200,
+              height: 630
+            },
             totalTime: "PT3M",
             step: [
               {
@@ -2238,8 +2334,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "website",
       ogLocale,
+      ogLogo: logoUrl,
       ogImage: defaultHeroImage,
       ogImageAlt: "British Sports IPTV Frequently Asked Questions",
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageType: "image/jpeg",
       jsonLd: {
         "@context": "https://schema.org",
         "@graph": [
@@ -2252,6 +2352,12 @@ function resolveSeoMetadata(params) {
             name: title2,
             description: description2,
             isPartOf: { "@id": `${origin}/#website` },
+            primaryImageOfPage: {
+              "@type": "ImageObject",
+              url: defaultHeroImage,
+              width: 1200,
+              height: 630
+            },
             breadcrumb: { "@id": `${canonicalUrl2}#breadcrumb` },
             inLanguage: htmlLang
           },
@@ -2285,8 +2391,12 @@ function resolveSeoMetadata(params) {
       canonicalUrl: canonicalUrl2,
       ogType: "website",
       ogLocale,
+      ogLogo: logoUrl,
       ogImage: defaultHeroImage,
       ogImageAlt: "Contact British Sports IPTV 24/7 Support",
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageType: "image/jpeg",
       jsonLd: {
         "@context": "https://schema.org",
         "@graph": [
@@ -2299,6 +2409,12 @@ function resolveSeoMetadata(params) {
             name: title2,
             description: description2,
             isPartOf: { "@id": `${origin}/#website` },
+            primaryImageOfPage: {
+              "@type": "ImageObject",
+              url: defaultHeroImage,
+              width: 1200,
+              height: 630
+            },
             mainEntity: { "@id": `${origin}/#organization` },
             breadcrumb: { "@id": `${canonicalUrl2}#breadcrumb` },
             inLanguage: htmlLang
@@ -2341,7 +2457,9 @@ function resolveSeoMetadata(params) {
       about: { "@id": `${origin}/#organization` },
       primaryImageOfPage: {
         "@type": "ImageObject",
-        url: defaultHeroImage
+        url: defaultHeroImage,
+        width: 1200,
+        height: 630
       },
       breadcrumb: { "@id": `${canonicalUrl}#breadcrumb` },
       inLanguage: htmlLang
@@ -2356,6 +2474,7 @@ function resolveSeoMetadata(params) {
       "@id": `${origin}/blog#blog`,
       url: `${origin}/blog`,
       name: "British Sports IPTV Editorial Blog",
+      image: posts[0]?.imageUrl || defaultHeroImage,
       publisher: { "@id": `${origin}/#organization` },
       blogPost: posts.slice(0, 6).map((post) => buildBlogPostingNode(origin, post, false))
     });
@@ -2369,8 +2488,12 @@ function resolveSeoMetadata(params) {
     canonicalUrl,
     ogType: "website",
     ogLocale,
+    ogLogo: logoUrl,
     ogImage: defaultHeroImage,
     ogImageAlt: "British Sports IPTV 4K Live Sports & UK TV Streaming",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    ogImageType: "image/jpeg",
     jsonLd: {
       "@context": "https://schema.org",
       "@graph": homeGraph
@@ -2385,24 +2508,86 @@ function generateSitemapXml(originInput, posts) {
   const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   const latestBlogDate = posts[0]?.publishedAt ? new Date(posts[0].publishedAt).toISOString().slice(0, 10) : today;
   const staticRoutes = [
-    { path: "/", lastmod: latestBlogDate, changefreq: "daily", priority: "1.0" },
-    { path: "/free-iptv-trial-uk", lastmod: today, changefreq: "weekly", priority: "0.95" },
-    { path: "/pricing", lastmod: today, changefreq: "weekly", priority: "0.9" },
-    { path: "/channel-list", lastmod: today, changefreq: "weekly", priority: "0.9" },
-    { path: "/devices", lastmod: today, changefreq: "monthly", priority: "0.8" },
-    { path: "/iptv-guide", lastmod: today, changefreq: "monthly", priority: "0.8" },
-    { path: "/blog", lastmod: latestBlogDate, changefreq: "daily", priority: "0.9" },
+    {
+      path: "/",
+      lastmod: latestBlogDate,
+      changefreq: "daily",
+      priority: "1.0",
+      images: [
+        { url: `${origin}/og-british-sports.jpg`, title: "British Sports IPTV 4K Live Sports Stadium Broadcast" },
+        { url: `${origin}/logo.png`, title: "British Sports IPTV Brand Logo" }
+      ]
+    },
+    {
+      path: "/free-iptv-trial-uk",
+      lastmod: today,
+      changefreq: "weekly",
+      priority: "0.95",
+      images: [
+        { url: `${origin}/og/og-trial.jpg`, title: "Free IPTV Trial UK 6-Hour 4K Sports Test Pass" }
+      ]
+    },
+    {
+      path: "/pricing",
+      lastmod: today,
+      changefreq: "weekly",
+      priority: "0.9",
+      images: [
+        { url: `${origin}/og/og-pricing.jpg`, title: "British Sports IPTV UK 4K Subscription Plans" }
+      ]
+    },
+    {
+      path: "/channel-list",
+      lastmod: today,
+      changefreq: "weekly",
+      priority: "0.9",
+      images: [
+        { url: `${origin}/og/og-channels.jpg`, title: "20,000+ UK & Global IPTV Channel Directory" }
+      ]
+    },
+    {
+      path: "/devices",
+      lastmod: today,
+      changefreq: "monthly",
+      priority: "0.8",
+      images: [
+        { url: `${origin}/og/og-devices.jpg`, title: "Firestick, Smart TV, Android & Apple TV IPTV Setup" }
+      ]
+    },
+    {
+      path: "/iptv-guide",
+      lastmod: today,
+      changefreq: "monthly",
+      priority: "0.8",
+      images: [
+        { url: `${origin}/og/og-guide.jpg`, title: "UK IPTV Buffer-Free 4K & Xtream Codes Guide" }
+      ]
+    },
+    {
+      path: "/blog",
+      lastmod: latestBlogDate,
+      changefreq: "daily",
+      priority: "0.9",
+      images: posts[0]?.imageUrl ? [{ url: posts[0].imageUrl, title: posts[0].title }] : [{ url: `${origin}/og-british-sports.jpg`, title: "British Sports IPTV Editorial Blog" }]
+    },
     { path: "/faq", lastmod: today, changefreq: "monthly", priority: "0.7" },
     { path: "/contact", lastmod: today, changefreq: "monthly", priority: "0.7" }
   ];
-  const urlsXml = staticRoutes.map(
-    (route) => `  <url>
+  const urlsXml = staticRoutes.map((route) => {
+    const imgs = (route.images || []).map(
+      (img) => `
+    <image:image>
+      <image:loc>${escapeXml(img.url)}</image:loc>
+      <image:title>${escapeXml(img.title)}</image:title>
+    </image:image>`
+    ).join("");
+    return `  <url>
     <loc>${escapeXml(`${origin}${route.path}`)}</loc>
     <lastmod>${route.lastmod}</lastmod>
     <changefreq>${route.changefreq}</changefreq>
-    <priority>${route.priority}</priority>
-  </url>`
-  );
+    <priority>${route.priority}</priority>${imgs}
+  </url>`;
+  });
   for (const post of posts) {
     const loc = `${origin}/blog/${encodeURIComponent(post.slug)}`;
     const lastmod = (() => {
@@ -2494,6 +2679,15 @@ function injectSeoIntoHtml(html, seo) {
     )
   ].join("\n    ") : "";
   const schemaScriptHtml = seo.jsonLd ? `<script id="site-schema" type="application/ld+json">${escapeJsonLd(seo.jsonLd)}</script>` : "";
+  const imageMetaTags = [
+    `<meta property="og:logo" content="${escapeHtmlAttr(seo.ogLogo)}" />`,
+    `<meta property="og:image" content="${escapeHtmlAttr(seo.ogImage)}" />`,
+    `<meta property="og:image:secure_url" content="${escapeHtmlAttr(seo.ogImage)}" />`,
+    ...seo.ogImageType ? [`<meta property="og:image:type" content="${escapeHtmlAttr(seo.ogImageType)}" />`] : [],
+    ...seo.ogImageWidth ? [`<meta property="og:image:width" content="${seo.ogImageWidth}" />`] : [],
+    ...seo.ogImageHeight ? [`<meta property="og:image:height" content="${seo.ogImageHeight}" />`] : [],
+    `<meta property="og:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />`
+  ].join("\n    ");
   const seoBlock = `<!-- SEO:START -->
     <title>${escapeHtmlText(seo.title)}</title>
     <meta name="description" content="${escapeHtmlAttr(seo.description)}" />
@@ -2506,8 +2700,7 @@ function injectSeoIntoHtml(html, seo) {
     <meta property="og:url" content="${escapeHtmlAttr(seo.canonicalUrl)}" />
     <meta property="og:title" content="${escapeHtmlAttr(seo.title)}" />
     <meta property="og:description" content="${escapeHtmlAttr(seo.description)}" />
-    <meta property="og:image" content="${escapeHtmlAttr(seo.ogImage)}" />
-    <meta property="og:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />
+    ${imageMetaTags}
     ${articleTagsHtml}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@RanafaisalSKP" />
@@ -2805,7 +2998,7 @@ async function startServer() {
     };
     app.get("*", (req, res) => {
       const reqPath = req.path || "/";
-      if (/\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|json|xml|txt)$/i.test(reqPath)) {
+      if (/\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|json|xml|txt|webmanifest)$/i.test(reqPath)) {
         res.status(404).type("text/plain").send("Not Found");
         return;
       }

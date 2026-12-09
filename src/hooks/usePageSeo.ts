@@ -93,15 +93,30 @@ export const usePageSeo = (
     }
     canonical.setAttribute('href', seo.canonicalUrl);
 
-    // OpenGraph Tags
+    // OpenGraph Tags (including og:logo & full image dimensions)
     upsertMeta('property', 'og:locale', seo.ogLocale);
     upsertMeta('property', 'og:type', seo.ogType);
     upsertMeta('property', 'og:site_name', 'British Sports IPTV');
     upsertMeta('property', 'og:url', seo.canonicalUrl);
     upsertMeta('property', 'og:title', seo.title);
     upsertMeta('property', 'og:description', seo.description);
+    upsertMeta('property', 'og:logo', seo.ogLogo);
     upsertMeta('property', 'og:image', seo.ogImage);
+    upsertMeta('property', 'og:image:secure_url', seo.ogImage);
     upsertMeta('property', 'og:image:alt', seo.ogImageAlt);
+    if (seo.ogImageType) {
+      upsertMeta('property', 'og:image:type', seo.ogImageType);
+    }
+    if (seo.ogImageWidth) {
+      upsertMeta('property', 'og:image:width', String(seo.ogImageWidth));
+    } else {
+      removeMetas('meta[property="og:image:width"]');
+    }
+    if (seo.ogImageHeight) {
+      upsertMeta('property', 'og:image:height', String(seo.ogImageHeight));
+    } else {
+      removeMetas('meta[property="og:image:height"]');
+    }
 
     // Article-specific OpenGraph tags (cleaned up on non-article routes)
     removeMetas(

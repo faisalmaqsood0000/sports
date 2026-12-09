@@ -385,7 +385,7 @@ async function startServer() {
     // SPA fallback with dynamic server-side SEO & JSON-LD injection per route/blog post
     app.get('*', (req: Request, res: Response) => {
       const reqPath = req.path || '/';
-      if (/\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|json|xml|txt)$/i.test(reqPath)) {
+      if (/\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|json|xml|txt|webmanifest)$/i.test(reqPath)) {
         res.status(404).type('text/plain').send('Not Found');
         return;
       }
