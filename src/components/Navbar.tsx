@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, X, Tv, Send, MessageCircle, Globe } from 'lucide-react';
+import { Menu, X, Tv, MessageCircle, Globe } from 'lucide-react';
 import { CONTACT_INFO, CurrencyCode, CURRENCIES } from '../data/pricing';
 import { useLanguage } from '../i18n/LanguageContext';
 import { LANGUAGES, LanguageCode } from '../i18n/translations';
@@ -202,15 +202,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Zone 3: Primary Actions */}
         <div className="hidden sm:flex items-center gap-3 shrink-0">
           <a
-            href={CONTACT_INFO.telegramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden xl:inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-200 bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 rounded-lg transition-colors whitespace-nowrap"
-          >
-            <Send className="w-3.5 h-3.5 text-blue-400" />
-            <span>{t.nav.joinTelegram}</span>
-          </a>
-          <a
             href="/free-iptv-trial-uk"
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -356,15 +347,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <MessageCircle className="w-4 h-4" />
               <span>{t.nav.mobileFreeTrial}</span>
-            </a>
-            <a
-              href={CONTACT_INFO.telegramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-2.5 text-center text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg flex items-center justify-center gap-2"
-            >
-              <Send className="w-3.5 h-3.5 text-blue-400" />
-              <span>{t.nav.mobileTelegram}</span>
             </a>
           </div>
         </div>

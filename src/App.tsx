@@ -14,7 +14,7 @@ import { FreeTrialView } from './views/FreeTrialView';
 import { AdminView } from './views/AdminView';
 import { ContactView } from './views/ContactView';
 import { CurrencyCode, Plan, CONTACT_INFO } from './data/pricing';
-import { MessageCircle, Send } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { usePageSeo } from './hooks/usePageSeo';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { buildWhatsAppLink } from './utils/whatsapp';
@@ -321,29 +321,12 @@ function AppContent() {
           currency={currency}
         />
 
-        {/* Floating Quick Action Widget (WhatsApp & Telegram) */}
+        {/* Floating Quick Action Widget (WhatsApp) */}
         <div
           className={`fixed bottom-5 z-40 flex flex-col items-end gap-2.5 ${
             isRtl ? 'left-5' : 'right-5'
           }`}
         >
-          <a
-            href={CONTACT_INFO.telegramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-500 text-white shadow-lg flex items-center justify-center transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-95 group relative"
-            aria-label="Join Telegram"
-          >
-            <Send className="w-5 h-5 text-white" />
-            <span
-              className={`absolute top-1/2 -translate-y-1/2 bg-slate-900 border border-slate-700 text-slate-200 text-xs px-2.5 py-1 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none shadow-md ${
-                isRtl ? 'left-12' : 'right-12'
-              }`}
-            >
-              Telegram (@{CONTACT_INFO.telegramUsername})
-            </span>
-          </a>
-
           <a
             href={floatingWhatsAppUrl}
             target="_blank"

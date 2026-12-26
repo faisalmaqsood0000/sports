@@ -8,12 +8,11 @@ import {
   Clock,
   Copy,
   MessageCircle,
-  Send,
   ShieldCheck,
   Tv,
   Wifi,
 } from 'lucide-react';
-import { CONTACT_INFO, PLANS } from '../data/pricing';
+import { PLANS } from '../data/pricing';
 import { FREE_TRIAL_UK_FAQS } from '../data/trialFaqs';
 import { NavView } from '../components/Navbar';
 import { buildWhatsAppLink } from '../utils/whatsapp';
@@ -404,15 +403,6 @@ export const FreeTrialView: React.FC<FreeTrialViewProps> = ({ onNavigate }) => {
                         <MessageCircle className="w-4 h-4 shrink-0" />
                         <span>Send Code on WhatsApp for 2-Min Dispatch</span>
                       </a>
-                      <a
-                        href={CONTACT_INFO.telegramUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-                      >
-                        <Send className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                        <span>Or Activate via Telegram (@{CONTACT_INFO.telegramUsername})</span>
-                      </a>
                       <button
                         type="button"
                         onClick={() => setSubmitted(false)}
@@ -559,7 +549,7 @@ export const FreeTrialView: React.FC<FreeTrialViewProps> = ({ onNavigate }) => {
                     01. Request Your Free 6-Hour UK Trial Pass
                   </h3>
                   <p className="text-sm text-slate-400 mt-1 leading-relaxed">
-                    Pick your device above and tap WhatsApp (or Telegram). Tell us which player app you have installed—no card or personal billing details required.
+                    Pick your device above and tap WhatsApp. Tell us which player app you have installed—no card or personal billing details required.
                   </p>
                 </li>
                 <li className="pb-5 border-b border-slate-800/90">

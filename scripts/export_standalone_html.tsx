@@ -63,7 +63,7 @@ const pages: {
     view: 'contact',
     filename: 'contact.html',
     title: '24/7 UK Support & WhatsApp Contact | British Sports IPTV',
-    description: `Contact British Sports IPTV support 24/7 via WhatsApp (${CONTACT_INFO.whatsappNumber}), Telegram (@${CONTACT_INFO.telegramUsername}), or email for instant activation and technical assistance.`,
+    description: `Contact British Sports IPTV support 24/7 via WhatsApp (${CONTACT_INFO.whatsappNumber}) or email for instant activation and technical assistance.`,
     canonicalPath: 'contact.html',
   },
 ];
@@ -216,11 +216,8 @@ const standaloneModalsHtml = `
   </div>
 </div>
 
-<!-- Floating WhatsApp & Telegram Quick Dial Buttons -->
+<!-- Floating WhatsApp Quick Dial Button -->
 <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
-  <a href="https://t.me/RanafaisalSKP" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-500 text-white shadow-lg flex items-center justify-center transition-all hover:scale-110 active:scale-95 group relative" aria-label="Join Telegram @RanafaisalSKP">
-    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-  </a>
   <a href="https://wa.me/447418378240" target="_blank" rel="noopener noreferrer" class="w-13 h-13 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white shadow-xl shadow-emerald-900/40 flex items-center justify-center transition-all hover:scale-105 active:scale-95 group relative" aria-label="Chat on WhatsApp +447418378240">
     <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
     <span class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 border-2 border-slate-900 rounded-full"></span>
@@ -307,7 +304,7 @@ pages.forEach((page) => {
           "url": "https://britishsportsiptv.com/",
           "telephone": "${CONTACT_INFO.whatsappNumber}",
           "sameAs": [
-            "${CONTACT_INFO.telegramUrl}"
+            "${CONTACT_INFO.whatsappUrl}"
           ],
           "contactPoint": {
             "@type": "ContactPoint",

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageCircle, Send, Mail, CheckCircle, ArrowRight } from 'lucide-react';
+import { MessageCircle, Mail, CheckCircle, ArrowRight } from 'lucide-react';
 import { CONTACT_INFO } from '../data/pricing';
 import { useLanguage } from '../i18n/LanguageContext';
 import { buildWhatsAppLink } from '../utils/whatsapp';
@@ -76,33 +76,6 @@ export const ContactView: React.FC = () => {
               <MessageCircle className="w-4 h-4 shrink-0" />
               <span>{t.contact.waBtn}</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
-            </a>
-          </div>
-
-          {/* Telegram Channel */}
-          <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center border border-blue-500/40">
-                <Send className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">{t.contact.tgTitle}</h3>
-                <span className="text-xs text-blue-400 font-mono font-bold" dir="ltr">
-                  @{CONTACT_INFO.telegramUsername}
-                </span>
-              </div>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              {t.contact.tgDesc}
-            </p>
-            <a
-              href={CONTACT_INFO.telegramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-center text-xs flex items-center justify-center gap-2 transition-colors border border-slate-700"
-            >
-              <Send className="w-4 h-4 text-blue-400 shrink-0" />
-              <span>{t.contact.tgBtn}</span>
             </a>
           </div>
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tv, MessageCircle, Send, ShieldCheck, Zap, Globe, Lock } from 'lucide-react';
+import { Tv, MessageCircle, ShieldCheck, Zap, Globe, Lock } from 'lucide-react';
 import { CONTACT_INFO } from '../data/pricing';
 import { NavView } from './Navbar';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -52,15 +52,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenTrialModal }) 
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />
                 <span dir="ltr">WhatsApp: {CONTACT_INFO.whatsappNumber}</span>
-              </a>
-              <a
-                href={CONTACT_INFO.telegramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors border border-slate-700"
-              >
-                <Send className="w-4 h-4 text-blue-400 shrink-0" />
-                <span dir="ltr">Telegram: @{CONTACT_INFO.telegramUsername}</span>
               </a>
             </div>
           </div>
@@ -167,7 +158,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenTrialModal }) 
                 <span>{t.footer.q4}</span>
               </div>
               <p className="pt-2 text-[11px] text-slate-500 leading-normal" dir="ltr">
-                Direct WhatsApp: <strong className="text-emerald-400">{CONTACT_INFO.whatsappNumber}</strong> · Telegram: <strong className="text-blue-400">@{CONTACT_INFO.telegramUsername}</strong>
+                Direct WhatsApp: <strong className="text-emerald-400">{CONTACT_INFO.whatsappNumber}</strong>
               </p>
             </div>
           </div>

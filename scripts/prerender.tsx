@@ -59,7 +59,7 @@ const pages: {
     view: 'contact',
     filename: 'contact.html',
     title: '24/7 UK Support & WhatsApp Contact | British Sports IPTV',
-    description: `Contact British Sports IPTV support 24/7 via WhatsApp (${CONTACT_INFO.whatsappNumber}), Telegram (@${CONTACT_INFO.telegramUsername}), or email for instant activation and technical assistance.`,
+    description: `Contact British Sports IPTV support 24/7 via WhatsApp (${CONTACT_INFO.whatsappNumber}) or email for instant activation and technical assistance.`,
     schemaType: 'ContactPage',
   },
 ];
@@ -226,7 +226,7 @@ pages.forEach((page) => {
           "url": "https://britishsportsiptv.com/",
           "telephone": "${CONTACT_INFO.whatsappNumber}",
           "sameAs": [
-            "${CONTACT_INFO.telegramUrl}"
+            "${CONTACT_INFO.whatsappUrl}"
           ],
           "contactPoint": {
             "@type": "ContactPoint",

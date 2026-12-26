@@ -34,11 +34,9 @@ export interface TranslationDict {
     blog: string;
     faq: string;
     contact: string;
-    joinTelegram: string;
     freeTrial: string;
     trialShort: string;
     mobileFreeTrial: string;
-    mobileTelegram: string;
   };
   home: {
     badgeLeft: string;
@@ -178,9 +176,6 @@ export interface TranslationDict {
     waTitle: string;
     waDesc: string;
     waBtn: string;
-    tgTitle: string;
-    tgDesc: string;
-    tgBtn: string;
     emailTitle: string;
     emailDesc: string;
     formTitle: string;
@@ -257,11 +252,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       blog: 'Blog',
       faq: 'FAQ',
       contact: 'Contact',
-      joinTelegram: 'Join Telegram',
       freeTrial: 'Free 6h Trial',
       trialShort: 'Trial',
       mobileFreeTrial: 'Get Free 6h Trial (No Card)',
-      mobileTelegram: 'Join Telegram Updates',
     },
     home: {
       badgeLeft: 'British Sports IPTV 2026',
@@ -402,9 +395,6 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       waTitle: 'WhatsApp 24/7 Live Support',
       waDesc: 'Fastest way to get trial activation codes, billing answers, or custom playlist setup. Available 24/7.',
       waBtn: 'Chat on WhatsApp',
-      tgTitle: 'Telegram Direct',
-      tgDesc: 'Connect directly on Telegram for fixture announcements, 4K stream updates, and VIP setup.',
-      tgBtn: 'Open on Telegram',
       emailTitle: 'Direct Email',
       emailDesc: 'For corporate inquiries, affiliate programs, and detailed technical help.',
       formTitle: 'Send Us a Direct Message',
@@ -480,11 +470,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       blog: 'المدونة',
       faq: 'الأسئلة الشائعة',
       contact: 'اتصل بنا',
-      joinTelegram: 'انضم إلى تيليجرام',
       freeTrial: 'تجربة مجانية 6 ساعات',
       trialShort: 'تجربة',
       mobileFreeTrial: 'احصل على تجربة مجانية 6 ساعات',
-      mobileTelegram: 'انضم لتحديثات تيليجرام',
     },
     home: {
       badgeLeft: 'بريتش سبورتس IPTV 2026',
@@ -625,9 +613,6 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       waTitle: 'دعم واتساب المباشر 24/7',
       waDesc: 'أسرع طريقة للحصول على التجربة المجانية والتفعيل الفوري.',
       waBtn: 'تحدث عبر واتساب',
-      tgTitle: 'تيليجرام مباشر',
-      tgDesc: 'تابع تحديثات المباريات والباقات عبر تيليجرام.',
-      tgBtn: 'افتح تيليجرام',
       emailTitle: 'البريد الإلكتروني',
       emailDesc: 'للاستفسارات الفنية والتجارية.',
       formTitle: 'أرسل لنا رسالة مباشرة',
@@ -703,11 +688,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       blog: 'Blog',
       faq: 'FAQ',
       contact: 'Contact',
-      joinTelegram: 'Telegram',
       freeTrial: 'Essai Gratuit 6h',
       trialShort: 'Essai',
       mobileFreeTrial: 'Obtenir un essai gratuit 6h',
-      mobileTelegram: 'Rejoindre Telegram',
     },
     home: {
       badgeLeft: 'British Sports IPTV 2026',
@@ -848,9 +831,6 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       waTitle: 'Support WhatsApp 24/7',
       waDesc: 'Le moyen le plus rapide pour activer un essai ou obtenir de l’aide.',
       waBtn: 'Discuter sur WhatsApp',
-      tgTitle: 'Telegram Direct',
-      tgDesc: 'Actualités matchs, flux 4K et assistance rapide.',
-      tgBtn: 'Ouvrir Telegram',
       emailTitle: 'Email Direct',
       emailDesc: 'Pour les demandes professionnelles ou techniques.',
       formTitle: 'Envoyez-nous un Message',
@@ -926,11 +906,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       blog: 'Blog',
       faq: 'FAQ',
       contact: 'Contacto',
-      joinTelegram: 'Telegram',
       freeTrial: 'Prueba Gratis 6h',
       trialShort: 'Prueba',
       mobileFreeTrial: 'Prueba Gratis 6h (Sin Tarjeta)',
-      mobileTelegram: 'Unirse a Telegram',
     },
     home: {
       badgeLeft: 'British Sports IPTV 2026',
@@ -1071,9 +1049,6 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       waTitle: 'Soporte WhatsApp 24/7',
       waDesc: 'La forma más rápida para pruebas gratis, activaciones y soporte.',
       waBtn: 'Chatear en WhatsApp',
-      tgTitle: 'Telegram Directo',
-      tgDesc: 'Avisos de partidos, actualizaciones 4K y soporte VIP.',
-      tgBtn: 'Abrir Telegram',
       emailTitle: 'Correo Directo',
       emailDesc: 'Para consultas técnicas o comerciales.',
       formTitle: 'Envíanos un Mensaje',
@@ -1149,11 +1124,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       blog: 'Blog',
       faq: 'FAQ',
       contact: 'Kontakt',
-      joinTelegram: 'Telegram',
       freeTrial: '6h Gratis-Test',
       trialShort: 'Test',
       mobileFreeTrial: '6h Gratis-Test anfordern',
-      mobileTelegram: 'Telegram beitreten',
     },
     home: {
       badgeLeft: 'British Sports IPTV 2026',
@@ -1294,9 +1267,6 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       waTitle: 'WhatsApp 24/7 Live-Support',
       waDesc: 'Der schnellste Weg für Testzugänge, Fragen und Einrichtung.',
       waBtn: 'Auf WhatsApp chatten',
-      tgTitle: 'Telegram Direkt',
-      tgDesc: 'Updates zu Spielen, 4K-Streams und VIP-Support.',
-      tgBtn: 'Telegram öffnen',
       emailTitle: 'Direkte E-Mail',
       emailDesc: 'Für geschäftliche oder technische Anfragen.',
       formTitle: 'Direkte Nachricht Senden',
@@ -1372,11 +1342,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       blog: '博客',
       faq: '常见问题',
       contact: '联系我们',
-      joinTelegram: '加入 Telegram',
       freeTrial: '免费 6 小时试用',
       trialShort: '试用',
       mobileFreeTrial: '领取免费 6 小时试用（无需银行卡）',
-      mobileTelegram: '加入 Telegram 更新',
     },
     home: {
       badgeLeft: 'British Sports IPTV 2026',
@@ -1517,9 +1485,6 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       waTitle: 'WhatsApp 24/7 在线客服',
       waDesc: '获取试用账号、账单咨询与定制播放列表的最快通道。',
       waBtn: '打开 WhatsApp 咨询',
-      tgTitle: 'Telegram 频道与客服',
-      tgDesc: '获取赛事预告、4K 线路更新及 VIP 支持。',
-      tgBtn: '打开 Telegram',
       emailTitle: '电子邮件',
       emailDesc: '适用于商务合作与详细技术支持。',
       formTitle: '给我们发送消息',
@@ -1595,11 +1560,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       blog: 'Blog',
       faq: 'FAQ',
       contact: 'Contacto',
-      joinTelegram: 'Telegram',
       freeTrial: 'Teste Grátis 6h',
       trialShort: 'Teste',
       mobileFreeTrial: 'Pedir Teste Grátis 6h (Sem Cartão)',
-      mobileTelegram: 'Entrar no Telegram',
     },
     home: {
       badgeLeft: 'British Sports IPTV 2026',
@@ -1740,9 +1703,6 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       waTitle: 'Suporte WhatsApp 24/7',
       waDesc: 'A forma mais rápida de obter testes grátis, ativações e apoio técnico.',
       waBtn: 'Conversar no WhatsApp',
-      tgTitle: 'Telegram Direto',
-      tgDesc: 'Avisos de jogos, novidades 4K e suporte VIP no Telegram.',
-      tgBtn: 'Abrir Telegram',
       emailTitle: 'Email Direto',
       emailDesc: 'Para questões comerciais ou suporte técnico detalhado.',
       formTitle: 'Envie-nos Uma Mensagem',
@@ -1818,11 +1778,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       blog: 'Blog',
       faq: 'GYIK',
       contact: 'Kapcsolat',
-      joinTelegram: 'Telegram',
       freeTrial: '6 órás Ingyenes Próba',
       trialShort: 'Próba',
       mobileFreeTrial: '6 órás Ingyenes Próba (Kártya Nélkül)',
-      mobileTelegram: 'Csatlakozás a Telegramhoz',
     },
     home: {
       badgeLeft: 'British Sports IPTV 2026',
@@ -1963,9 +1921,6 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       waTitle: 'WhatsApp 24/7 Élő Támogatás',
       waDesc: 'A leggyorsabb módja az ingyenes próbának, aktiválásnak és technikai segítségnek.',
       waBtn: 'Csevegés WhatsAppon',
-      tgTitle: 'Telegram Közvetlen',
-      tgDesc: 'Meccsinformációk, 4K frissítések és VIP támogatás.',
-      tgBtn: 'Telegram Megnyitása',
       emailTitle: 'Közvetlen E-mail',
       emailDesc: 'Üzleti megkeresésekhez és részletes technikai kérdésekhez.',
       formTitle: 'Küldj Nekünk Üzenetet',
@@ -2041,11 +1996,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       blog: 'Blog',
       faq: 'FAQ',
       contact: 'Kontakt',
-      joinTelegram: 'Telegram',
       freeTrial: 'Darmowy Test 6h',
       trialShort: 'Test',
       mobileFreeTrial: 'Odbierz Darmowy Test 6h (Bez Karty)',
-      mobileTelegram: 'Dołącz na Telegram',
     },
     home: {
       badgeLeft: 'British Sports IPTV 2026',
@@ -2186,9 +2139,6 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       waTitle: 'Wsparcie WhatsApp 24/7',
       waDesc: 'Najszybszy sposób na darmowy test, aktywację i pomoc techniczną.',
       waBtn: 'Napisz na WhatsApp',
-      tgTitle: 'Telegram Bezpośredni',
-      tgDesc: 'Informacje o meczach, aktualizacje 4K i wsparcie VIP.',
-      tgBtn: 'Otwórz Telegram',
       emailTitle: 'Bezpośredni E-mail',
       emailDesc: 'W sprawach biznesowych oraz szczegółowej pomocy technicznej.',
       formTitle: 'Wyślij Nam Wiadomość',

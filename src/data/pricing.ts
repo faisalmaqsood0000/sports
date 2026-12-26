@@ -123,7 +123,5 @@ export const CONTACT_INFO = {
   website: 'https://britishsportsiptv.com/',
   whatsappNumber: '+447418378240',
   whatsappUrl: 'https://wa.me/447418378240',
-  telegramUsername: 'RanafaisalSKP',
-  telegramUrl: 'https://t.me/RanafaisalSKP',
   email: 'contact@britishsportsiptv.com',
 };

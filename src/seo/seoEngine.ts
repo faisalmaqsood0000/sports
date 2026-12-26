@@ -145,7 +145,7 @@ function buildOrganizationNode(origin: string) {
     image: { '@id': `${origin}/#logo` },
     email: CONTACT_INFO.email,
     telephone: CONTACT_INFO.whatsappNumber,
-    sameAs: [CONTACT_INFO.telegramUrl, CONTACT_INFO.whatsappUrl],
+    sameAs: [CONTACT_INFO.whatsappUrl],
     contactPoint: [
       {
         '@type': 'ContactPoint',
@@ -987,7 +987,7 @@ export function resolveSeoMetadata(params: {
                 '@type': 'HowToStep',
                 position: 1,
                 name: 'Request Your Free 6-Hour UK Trial Pass',
-                text: 'Choose your streaming device and IPTV player app, then tap WhatsApp or Telegram to request your free test pass with no card required.',
+                text: 'Choose your streaming device and IPTV player app, then tap WhatsApp to request your free test pass with no card required.',
               },
               {
                 '@type': 'HowToStep',
@@ -1075,12 +1075,11 @@ export function resolveSeoMetadata(params: {
   // Contact (/contact)
   if (pageKey === 'contact') {
     const canonicalUrl = `${origin}/contact`;
-    const title = '24/7 UK Support: WhatsApp & Telegram | British Sports';
-    const description = `Get 24/7 British Sports IPTV support via WhatsApp (${CONTACT_INFO.whatsappNumber}), Telegram (@${CONTACT_INFO.telegramUsername}), or email for instant 6-hour trial activation and setup help.`;
+    const title = '24/7 UK Support: WhatsApp & Email | British Sports';
+    const description = `Get 24/7 British Sports IPTV support via WhatsApp (${CONTACT_INFO.whatsappNumber}) or email for instant 6-hour trial activation and setup help.`;
     const keywords = dedupeKeywords([
       'British Sports IPTV contact',
       'UK IPTV WhatsApp support',
-      'IPTV Telegram support',
       'instant IPTV activation UK',
       '24/7 IPTV customer service',
       'free 6 hour IPTV trial UK',
